@@ -147,6 +147,20 @@ public:
     // Should not be necessary. Introduced to manipulate data from a tool that extracted a powder pattern from a bitmap picture.
     void average_if_two_theta_equal();
 
+    // There are several reasons why the 2theta step size might not be uniform:
+    // 1. The 2theta step size is an awkward number like 0.01147 and gets rounded when the number of digits used for storing the 2theta angle is too small:
+    //
+    // 3.000
+    // 3.011 (step = 0.011)
+    // 3.023 (step = 0.012)
+    // ...
+    //
+    // 2. The instrument positions the detector and then instead of reporting the 2theta value is was trying to set the detector to, it has a sensor to read the position of the detector and reports the measured position.
+    // 3. The powder pattern was extracted from a bitmap picture.
+    // I guess there can be a third reason: the user deleted some 2theta values. That case will not be addressed here, so
+    // we assume that there is in principle an intended underlying uniform 2theta step size.
+    void make_two_theta_step_uniform();
+
 private:
     Wavelength wavelength_;
     std::vector< Angle > two_theta_values_;
