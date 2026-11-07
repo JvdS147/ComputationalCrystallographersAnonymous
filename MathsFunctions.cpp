@@ -620,15 +620,15 @@ double calculate_sample_RMSD_do_not_subtract_average( const std::vector< double 
 // But sqrt() is a monotonously increasing function, so if we need it as a Figure of Merit for an optimisation,
 // we can either use RMSD or MSD and the result is the same. Because sqrt() is a very expensive function,
 // it is then better to avoid the sqrt().
-double calculate_sample_MAD_do_not_subtract_average( const std::vector< double > & lhs, const std::vector< double > & rhs )
+double calculate_sample_MAD( const std::vector< double > & lhs, const std::vector< double > & rhs )
 {
     // @@ Poor design, should use data structure that forces the two to be the same.
     if ( lhs.size() != rhs.size() )
-        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): left-hand side and right-hand side should contain the same number of values." );
+        throw std::runtime_error( "calculate_sample_MAD(double): left-hand side and right-hand side should contain the same number of values." );
     if ( lhs.empty() )
-        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): lists are empty." );
+        throw std::runtime_error( "calculate_sample_MAD(double): lists are empty." );
     if ( lhs.size() == 1 )
-        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): lists must contain at least two values." );
+        throw std::runtime_error( "calculate_sample_MAD(double): lists must contain at least two values." );
     double average_lhs = calculate_average( lhs );
     double average_rhs = calculate_average( rhs );
     double result( 0.0 );
