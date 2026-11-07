@@ -323,6 +323,19 @@ double add_doubles( const std::vector< double > & values )
 // ********************************************************************************
 
 // @@ Not sophisticated enough, but a start.
+// Two problems: should sort by magnitude (absolute value) and should use a better algorithm (adding pairwise, for example)
+Angle add_angles( const std::vector< Angle > & values )
+{
+    Angle result;
+    Mapping sorted_map = sort( values );
+    for ( size_t i( 0 ); i != sorted_map.size(); ++i )
+        result += values[ sorted_map[ i ] ];
+    return result;
+}
+
+// ********************************************************************************
+
+// @@ Not sophisticated enough, but a start.
 // Should use a better algorithm (adding pairwise, for example)
 double add_absolute_doubles( const std::vector< double > & values )
 {
@@ -359,8 +372,17 @@ double add_squared_doubles( const std::vector< double > & values )
 double calculate_average( const std::vector< double > & values )
 {
     if ( values.empty() )
-        throw std::runtime_error( "calculate_average(): no values." );
-    return add_doubles( values ) / values.size();
+        throw std::runtime_error( "calculate_average( double ): no values." );
+    return add_doubles( values ) / static_cast<double>( values.size() );
+}
+
+// ********************************************************************************
+
+Angle calculate_average( const std::vector< Angle > & values )
+{
+    if ( values.empty() )
+        throw std::runtime_error( "calculate_average( Angle ): no values." );
+    return add_angles( values ) / static_cast<double>( values.size() );
 }
 
 // ********************************************************************************
@@ -479,7 +501,7 @@ double normal_distribution( const double mean, const double sigma )
 {
     double u = uniform_distribution_2();
     double v = uniform_distribution_2();
-    // Box-Muller method, we discard the second random number
+    // Box-Muller method, we discard the second random number.
     double x = sqrt( -2.0 * log( u ) ) * cos( 2.0 * CONSTANT_PI * v );
 //    y = sqrt( -2.0 * log( u ) ) * sin( 2.0 * CONSTANT_PI * v );
     if ( x > 10000.0 )
@@ -495,7 +517,7 @@ size_t Poisson_distribution( const double mean )
         throw std::runtime_error( "poisson_distribution(): mean cannot be negative." );
     if ( mean > 100.0 )
         return round_to_int( normal_distribution( mean, sqrt( mean ) ) );
-    // The following is exact but numerically unstable for values greater than about 800
+    // The following is exact but numerically unstable for values greater than about 800.
     return Poisson_distribution_exact( mean );
 }
 
@@ -506,7 +528,7 @@ size_t Poisson_distribution_exact( const double mean )
     if ( mean < 0.0 )
         throw std::runtime_error( "Poisson_distribution_exact(): mean cannot be negative." );
     // The following is exact but numerically unstable for values greater than about 800
-    // because exp( -mean ) sooner or later becomes 0.0
+    // because exp( -mean ) sooner or later becomes 0.0.
     double L = exp( -mean );
     size_t k = 0;
     double p = 1.0;
@@ -549,22 +571,170 @@ size_t Poisson_distribution_Gaussian_2( const double mean )
 
 // ********************************************************************************
 
+// Calculate Root Mean Square Deviation (RMSD).
+// sqrt( (1/N) Sum( square( ( Ai - <A> ) - ( Bi - <B> ) ) ) ).
+// It is the sample RMSD as opposed to the population, so for the average we divide by N-1:
+// <A> = (1/(N-1)) Sum( Ai ).
 double calculate_sample_RMSD( const std::vector< double > & lhs, const std::vector< double > & rhs )
 {
-    // @@ Poor design, should use data structure that forces the two to be the same
+    // @@ Poor design, should use data structure that forces the two to be the same.
     if ( lhs.size() != rhs.size() ) 
-        throw std::runtime_error( "calculate_RMSD(): left-hand side and right-hand side should contain the same number of values." );
+        throw std::runtime_error( "calculate_sample_RMSD(double): left-hand side and right-hand side should contain the same number of values." );
     if ( lhs.empty() ) 
-        throw std::runtime_error( "calculate_RMSD(): lists are empty." );
+        throw std::runtime_error( "calculate_sample_RMSD(double): lists are empty." );
     if ( lhs.size() == 1 ) 
-        throw std::runtime_error( "calculate_RMSD(): lists must contain at least two values." );
+        throw std::runtime_error( "calculate_sample_RMSD(double): lists must contain at least two values." );
     double average_lhs = calculate_average( lhs );
     double average_rhs = calculate_average( rhs );
     double result( 0.0 );
     for ( size_t i( 0 ); i != lhs.size(); ++i )
         result += square( ( lhs[i] - average_lhs ) - ( rhs[i] - average_rhs ) );
-    result /= ( lhs.size() - 1.0 );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
     return std::sqrt( result );
+}
+
+// ********************************************************************************
+
+// Same as calculate_sample_RMSD(), but for cases where the average is already the same for both sets of values.
+// sqrt( (1/N) Sum( square( Ai - Bi ) ) ).
+double calculate_sample_RMSD_do_not_subtract_average( const std::vector< double > & lhs, const std::vector< double > & rhs )
+{
+    // @@ Poor design, should use data structure that forces the two to be the same.
+    if ( lhs.size() != rhs.size() )
+        throw std::runtime_error( "calculate_sample_RMSD_do_not_subtract_average(double): left-hand side and right-hand side should contain the same number of values." );
+    if ( lhs.empty() )
+        throw std::runtime_error( "calculate_sample_RMSD_do_not_subtract_average(double): lists are empty." );
+    if ( lhs.size() == 1 )
+        throw std::runtime_error( "calculate_sample_RMSD_do_not_subtract_average(double): lists must contain at least two values." );
+    double result( 0.0 );
+    for ( size_t i( 0 ); i != lhs.size(); ++i )
+        result += square( lhs[i] - rhs[i] );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
+    return std::sqrt( result );
+}
+
+// ********************************************************************************
+
+// In calculate_sample_RMSD(), we take the square root because then the RMSD has the same units as the values in sets A and B,
+// so we can write something like <A> +/- RMSD(A,B).
+// But sqrt() is a monotonously increasing function, so if we need it as a Figure of Merit for an optimisation,
+// we can either use RMSD or MSD and the result is the same. Because sqrt() is a very expensive function,
+// it is then better to avoid the sqrt().
+double calculate_sample_MAD_do_not_subtract_average( const std::vector< double > & lhs, const std::vector< double > & rhs )
+{
+    // @@ Poor design, should use data structure that forces the two to be the same.
+    if ( lhs.size() != rhs.size() )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): left-hand side and right-hand side should contain the same number of values." );
+    if ( lhs.empty() )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): lists are empty." );
+    if ( lhs.size() == 1 )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): lists must contain at least two values." );
+    double average_lhs = calculate_average( lhs );
+    double average_rhs = calculate_average( rhs );
+    double result( 0.0 );
+    for ( size_t i( 0 ); i != lhs.size(); ++i )
+        result += std::abs( ( lhs[i] - average_lhs ) - ( rhs[i] - average_rhs ) );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
+    return result;
+}
+
+// ********************************************************************************
+
+// See comments for calculate_sample_RMSD(), calculate_sample_RMSD_do_not_subtract_average() and calculate_sample_MSD().
+double calculate_sample_MAD_do_not_subtract_average( const std::vector< double > & lhs, const std::vector< double > & rhs )
+{
+    // @@ Poor design, should use data structure that forces the two to be the same.
+    if ( lhs.size() != rhs.size() )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): left-hand side and right-hand side should contain the same number of values." );
+    if ( lhs.empty() )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): lists are empty." );
+    if ( lhs.size() == 1 )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average(double): lists must contain at least two values." );
+    double result( 0.0 );
+    for ( size_t i( 0 ); i != lhs.size(); ++i )
+        result += std::abs( lhs[i] - rhs[i] );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
+    return result;
+}
+
+// ********************************************************************************
+
+// Angle analogue.
+Angle calculate_sample_RMSD( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs )
+{
+    // @@ Poor design, should use data structure that forces the two to be the same.
+    if ( lhs.size() != rhs.size() )
+        throw std::runtime_error( "calculate_sample_RMSD( Angle ): left-hand side and right-hand side should contain the same number of values." );
+    if ( lhs.empty() )
+        throw std::runtime_error( "calculate_sample_RMSD( Angle ): lists are empty." );
+    if ( lhs.size() == 1 )
+        throw std::runtime_error( "calculate_sample_RMSD( Angle ): lists must contain at least two values." );
+    Angle average_lhs = calculate_average( lhs );
+    Angle average_rhs = calculate_average( rhs );
+    double result( 0.0 );
+    for ( size_t i( 0 ); i != lhs.size(); ++i )
+        result += square( ( ( lhs[i] - average_lhs ) - ( rhs[i] - average_rhs ) ).value_in_radians() );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
+    return Angle::from_radians( std::sqrt( result ) );
+}
+
+// ********************************************************************************
+
+// Angle analogue.
+Angle calculate_sample_RMSD_do_not_subtract_average( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs )
+{
+    // @@ Poor design, should use data structure that forces the two to be the same.
+    if ( lhs.size() != rhs.size() )
+        throw std::runtime_error( "calculate_sample_RMSD_do_not_subtract_average( Angle ): left-hand side and right-hand side should contain the same number of values." );
+    if ( lhs.empty() )
+        throw std::runtime_error( "calculate_sample_RMSD_do_not_subtract_average( Angle ): lists are empty." );
+    if ( lhs.size() == 1 )
+        throw std::runtime_error( "calculate_sample_RMSD_do_not_subtract_average( Angle ): lists must contain at least two values." );
+    double result( 0.0 );
+    for ( size_t i( 0 ); i != lhs.size(); ++i )
+        result += square( ( lhs[i] - rhs[i] ).value_in_radians() );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
+    return Angle::from_radians( std::sqrt( result ) );
+}
+
+// ********************************************************************************
+
+// Angle analogue.
+Angle calculate_sample_MAD( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs )
+{
+    // @@ Poor design, should use data structure that forces the two to be the same.
+    if ( lhs.size() != rhs.size() )
+        throw std::runtime_error( "calculate_sample_MAD( Angle ): left-hand side and right-hand side should contain the same number of values." );
+    if ( lhs.empty() )
+        throw std::runtime_error( "calculate_sample_MAD( Angle ): lists are empty." );
+    if ( lhs.size() == 1 )
+        throw std::runtime_error( "calculate_sample_MAD( Angle ): lists must contain at least two values." );
+    Angle average_lhs = calculate_average( lhs );
+    Angle average_rhs = calculate_average( rhs );
+    Angle result;
+    for ( size_t i( 0 ); i != lhs.size(); ++i )
+        result += absolute( ( lhs[i] - average_lhs ) - ( rhs[i] - average_rhs ) );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
+    return result;
+}
+
+// ********************************************************************************
+
+// Angle analogue.
+Angle calculate_sample_MAD_do_not_subtract_average( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs )
+{
+    // @@ Poor design, should use data structure that forces the two to be the same.
+    if ( lhs.size() != rhs.size() )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average( Angle ): left-hand side and right-hand side should contain the same number of values." );
+    if ( lhs.empty() )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average( Angle ): lists are empty." );
+    if ( lhs.size() == 1 )
+        throw std::runtime_error( "calculate_sample_MAD_do_not_subtract_average( Angle ): lists must contain at least two values." );
+    Angle result;
+    for ( size_t i( 0 ); i != lhs.size(); ++i )
+        result += absolute( lhs[i] - rhs[i] );
+    result /= ( static_cast<double>( lhs.size() ) - 1.0 );
+    return result;
 }
 
 // ********************************************************************************

@@ -28,6 +28,8 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ********************************************* */
 
+class Angle;
+
 #include "BasicMathsFunctions.h"
 
 #include <cmath>
@@ -160,6 +162,9 @@ size_t double_factorial( const size_t n );
 // Adds a list of doubles trying to avoid adding very small to very large numbers.
 double add_doubles( const std::vector< double > & values );
 
+// Adds a list of angles trying to avoid adding very small to very large numbers.
+Angle add_angles( const std::vector< Angle > & values );
+
 // Adds a list of doubles trying to avoid adding very small to very large numbers.
 double add_absolute_doubles( const std::vector< double > & values );
 
@@ -167,6 +172,7 @@ double add_absolute_doubles( const std::vector< double > & values );
 double add_squared_doubles( const std::vector< double > & values );
 
 double calculate_average( const std::vector< double > & values );
+Angle calculate_average( const std::vector< Angle > & values );
 double calculate_minimum( const std::vector< double > & values );
 double calculate_maximum( const std::vector< double > & values );
 size_t calculate_minimum( const std::vector< size_t > & values );
@@ -204,7 +210,40 @@ size_t Poisson_distribution_Gaussian_0( const double mean );
 size_t Poisson_distribution_Gaussian_1( const double mean );
 size_t Poisson_distribution_Gaussian_2( const double mean );
 
+// Calculate Root Mean Square Deviation (RMSD).
+// sqrt( (1/N) Sum( square( ( Ai - <A> ) - ( Bi - <B> ) ) ) ).
+// It is the sample RMSD as opposed to the population, so for the average we divide by N-1:
+// <A> = (1/(N-1)) Sum( Ai ).
 double calculate_sample_RMSD( const std::vector< double > & lhs, const std::vector< double > & rhs );
+
+// Same as calculate_sample_RMSD(), but for cases where the average is already the same for both sets of values.
+// sqrt( (1/N) Sum( square( Ai - Bi ) ) ).
+double calculate_sample_RMSD_do_not_subtract_average( const std::vector< double > & lhs, const std::vector< double > & rhs );
+
+// In calculate_sample_RMSD(), we take the square root because then the RMSD has the same units as the values in sets A and B,
+// so we can write something like <A> +/- RMSD(A,B).
+// But sqrt() is a monotonously increasing function, so if we need it as a Figure of Merit for an optimisation,
+// we can either use RMSD or MSD and the result is the same. Because sqrt() is a very expensive function,
+// it is then better to avoid the sqrt().
+// But the square() is only there to make the Ai-Bi positive, so we can use abs() instead.
+// So it then simply becomes (1/N) Sum( abs( ( Ai - <A> ) - ( Bi - <B> ) ) ).
+// This is the Mean Absolute Deviation.
+double calculate_sample_MAD( const std::vector< double > & lhs, const std::vector< double > & rhs );
+
+// See comments for calculate_sample_RMSD(), calculate_sample_RMSD_do_not_subtract_average() and calculate_sample_MSD().
+double calculate_sample_MAD_do_not_subtract_average( const std::vector< double > & lhs, const std::vector< double > & rhs );
+
+// Angle analogue.
+Angle calculate_sample_RMSD( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs );
+
+// Angle analogue.
+Angle calculate_sample_RMSD_do_not_subtract_average( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs );
+
+// Angle analogue.
+Angle calculate_sample_MAD( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs );
+
+// Angle analogue.
+Angle calculate_sample_MAD_do_not_subtract_average( const std::vector< Angle > & lhs, const std::vector< Angle > & rhs );
 
 double ln( const double x );
 
