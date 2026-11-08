@@ -157,9 +157,25 @@ public:
     //
     // 2. The instrument positions the detector and then instead of reporting the 2theta value is was trying to set the detector to, it has a sensor to read the position of the detector and reports the measured position.
     // 3. The powder pattern was extracted from a bitmap picture.
-    // I guess there can be a third reason: the user deleted some 2theta values. That case will not be addressed here, so
+    // I guess there can be a fourth reason: the user deleted some 2theta values. That case will not be addressed here, so
     // we assume that there is in principle an intended underlying uniform 2theta step size.
-    void make_two_theta_step_uniform();
+
+    // Simple, one-step approximation.
+    std::vector< Angle > make_two_theta_step_uniform() const;
+
+    // Iterative improvement over the simple, one-step approximation.
+    // make_two_theta_step_uniform_RMSD() and make_two_theta_step_uniform_MAD() give the same result.
+    std::vector< Angle > make_two_theta_step_uniform_RMSD() const;
+
+    // Iterative improvement over the simple, one-step approximation.
+    // make_two_theta_step_uniform_RMSD() and make_two_theta_step_uniform_MAD() give the same result.
+    std::vector< Angle > make_two_theta_step_uniform_MAD() const;
+
+    void replace_two_theta_values( const std::vector< Angle > & new_two_theta_values );
+
+    // Not implemented.
+    // This would be a nightmare to implement.
+    void replace_two_theta_values_and_interpolate_intensities( const std::vector< Angle > & new_two_theta_values );
 
 private:
     Wavelength wavelength_;
@@ -169,6 +185,9 @@ private:
 
     void read_xye( const FileName & file_name );
 };
+
+// Helper function that you should not need to call.
+void calculate_new_two_theta_values( const size_t npoints, const Angle offset, const Angle two_theta_step, std::vector< Angle > & new_two_theta_values );
 
 // ESD is std::max( sqrt( intensity ), intensity / 100.0 ), or 4.4 if intensity < 20.
 double calculate_estimated_standard_deviation( const double intensity );

@@ -565,75 +565,151 @@ void PowderPattern::average_if_two_theta_equal()
 //
 // 2. The instrument positions the detector and then instead of reporting the 2theta value is was trying to set the detector to, it has a sensor to read the position of the detector and reports the measured position.
 // 3. The powder pattern was extracted from a bitmap picture.
-// I guess there can be a third reason: the user deleted some 2theta values. That case will not be addressed here, so
+// I guess there can be a fourth reason: the user deleted some 2theta values. That case will not be addressed here, so
 // we assume that there is in principle an intended underlying uniform 2theta step size.
-void PowderPattern::make_two_theta_step_uniform()
+std::vector< Angle > PowderPattern::make_two_theta_step_uniform() const
 {
     // We want the new points not to be biased towards any singular point (like the start or the end).
     // We have three pieces of information that are determined by all points with equal weight:
     // 1. The average 2theta step size, ( 2theta_end - 2theta_start ) / ( N - 1 )
     // 2. The centre of the powder pattern, i.e. the average of all 2theta values (actually, if slightly off this would just be absorbed in the zero-point error).
     // 3. The number of points.
-    std::vector< double > old_2theta_values;
-    old_2theta_values.reserve( size() );
-    for ( size_t i( 0 ); i != size(); ++i )
-        old_2theta_values.push_back( two_theta( i ).value_in_degrees() );
+    // With these three pieces of information we can calculate the exact 2theta value for each point.
+    // Assuming we write the 2theta value of each point as offset + i*step, with i running from 0 to N-1,
+    // we can calculate the value for offset from the equation:
+    // offset + ((N-1)/2)*step = <2theta> , where ((N-1)/2) is the zero-based index of the 2theta value at the centre of the pattern.
+    // ((N-1)/2) is an integer for odd N (because the centre corresponds to exactly one index) but ends in .5 for even N
+    // because for even N the centre sits in between two 2theta values.
+    // From this follows: offset = <2theta> - ((N-1)/2)*step .
     double N = static_cast<double>( size() );
-    Angle average_2theta; // Is initialised to 0.0.
-    for ( size_t i( 0 ); i != size(); ++i )
-        average_2theta += two_theta( i );
-    average_2theta /= N;
-    Angle best_average_2theta_step = average_two_theta_step();
-    double best_RMSD;
-
-    // Initialisation.
-    {
+    Angle average_2theta = calculate_average( two_theta_values_ );
     Angle average_2theta_step = average_two_theta_step();
-    std::vector< double > new_2theta_values;
-    new_2theta_values.reserve( size() );
+    std::vector< Angle > result;
     Angle offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * average_2theta_step );
-    for ( size_t i( 0 ); i != size(); ++i )
-        new_2theta_values.push_back( (offset + static_cast<double>(i) * average_2theta_step).value_in_degrees() );
-    best_RMSD = calculate_sample_RMSD( old_2theta_values, new_2theta_values );
-    std::cout << "RMSD = " << best_RMSD << std::endl;
-    }
+    calculate_new_two_theta_values( size(), offset, average_2theta_step, result );
+    return result;
+}
 
-    double new_RMSD = best_RMSD;
+// ********************************************************************************
+
+std::vector< Angle > PowderPattern::make_two_theta_step_uniform_RMSD() const
+{
+    // We want the new points not to be biased towards any singular point (like the start or the end).
+    // We have three pieces of information that are determined by all points with equal weight:
+    // 1. The average 2theta step size, ( 2theta_end - 2theta_start ) / ( N - 1 )
+    // 2. The centre of the powder pattern, i.e. the average of all 2theta values (actually, if slightly off this would just be absorbed in the zero-point error).
+    // 3. The number of points.
+    double N = static_cast<double>( size() );
+    Angle average_2theta = calculate_average( two_theta_values_ );
+    Angle original_average_two_theta_step = average_two_theta_step();
+    Angle best_RMSD;
+    std::vector< Angle > new_2theta_values;
+    Angle offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * original_average_two_theta_step );
+    // Initialisation.
+    calculate_new_two_theta_values( size(), offset, original_average_two_theta_step, new_2theta_values );
+    best_RMSD = calculate_sample_RMSD_do_not_subtract_average( two_theta_values_, new_2theta_values );
+    Angle best_average_2theta_step = original_average_two_theta_step;
+    Angle new_RMSD = best_RMSD;
     do
     {
     best_RMSD = new_RMSD;
-    Angle average_2theta_step = best_average_2theta_step - Angle::from_degrees( best_RMSD / 100000.0 );
-    std::vector< double > new_2theta_values;
-    new_2theta_values.reserve( size() );
-    Angle offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * average_2theta_step );
-    for ( size_t i( 0 ); i != size(); ++i )
-        new_2theta_values.push_back( (offset + static_cast<double>(i) * average_2theta_step).value_in_degrees() );
-    new_RMSD = calculate_sample_RMSD( old_2theta_values, new_2theta_values );
-    std::cout << "RMSD = " << new_RMSD << std::endl;
+    Angle average_2theta_step = best_average_2theta_step - original_average_two_theta_step / 1000000.0;
+    offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * average_2theta_step );
+    calculate_new_two_theta_values( size(), offset, average_2theta_step, new_2theta_values );
+    new_RMSD = calculate_sample_RMSD_do_not_subtract_average( two_theta_values_, new_2theta_values );
     if ( new_RMSD < best_RMSD )
        best_average_2theta_step = average_2theta_step;
     } while ( new_RMSD < best_RMSD );
-
     new_RMSD = best_RMSD;
     do
     {
     best_RMSD = new_RMSD;
-    Angle average_2theta_step = best_average_2theta_step + Angle::from_degrees( best_RMSD / 100000.0 );
-    std::vector< double > new_2theta_values;
-    new_2theta_values.reserve( size() );
-    Angle offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * average_2theta_step );
-    for ( size_t i( 0 ); i != size(); ++i )
-        new_2theta_values.push_back( (offset + static_cast<double>(i) * average_2theta_step).value_in_degrees() );
-    new_RMSD = calculate_sample_RMSD( old_2theta_values, new_2theta_values );
-    std::cout << "RMSD = " << new_RMSD << std::endl;
+    Angle average_2theta_step = best_average_2theta_step + original_average_two_theta_step / 1000000.0;
+    offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * average_2theta_step );
+    calculate_new_two_theta_values( size(), offset, average_2theta_step, new_2theta_values );
+    new_RMSD = calculate_sample_RMSD_do_not_subtract_average( two_theta_values_, new_2theta_values );
     if ( new_RMSD < best_RMSD )
        best_average_2theta_step = average_2theta_step;
     } while ( new_RMSD < best_RMSD );
+    offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * best_average_2theta_step );
+    calculate_new_two_theta_values( size(), offset, best_average_2theta_step, new_2theta_values );
+    return new_2theta_values;
+}
 
-    Angle offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * best_average_2theta_step );
-    for ( size_t i( 0 ); i != size(); ++i )
-        set_two_theta( i, offset + static_cast<double>(i) * best_average_2theta_step );
+// ********************************************************************************
 
+std::vector< Angle > PowderPattern::make_two_theta_step_uniform_MAD() const
+{
+    // We want the new points not to be biased towards any singular point (like the start or the end).
+    // We have three pieces of information that are determined by all points with equal weight:
+    // 1. The average 2theta step size, ( 2theta_end - 2theta_start ) / ( N - 1 )
+    // 2. The centre of the powder pattern, i.e. the average of all 2theta values (actually, if slightly off this would just be absorbed in the zero-point error).
+    // 3. The number of points.
+    double N = static_cast<double>( size() );
+    Angle average_2theta = calculate_average( two_theta_values_ );
+    Angle original_average_two_theta_step = average_two_theta_step();
+    Angle best_MAD;
+    std::vector< Angle > new_2theta_values;
+    Angle offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * original_average_two_theta_step );
+    // Initialisation.
+    calculate_new_two_theta_values( size(), offset, original_average_two_theta_step, new_2theta_values );
+    best_MAD = calculate_sample_MAD_do_not_subtract_average( two_theta_values_, new_2theta_values );
+    Angle best_average_2theta_step = original_average_two_theta_step;
+    Angle new_MAD = best_MAD;
+    do
+    {
+    best_MAD = new_MAD;
+    Angle average_2theta_step = best_average_2theta_step - original_average_two_theta_step / 1000000.0;
+    offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * average_2theta_step );
+    calculate_new_two_theta_values( size(), offset, average_2theta_step, new_2theta_values );
+    new_MAD = calculate_sample_MAD_do_not_subtract_average( two_theta_values_, new_2theta_values );
+    if ( new_MAD < best_MAD )
+       best_average_2theta_step = average_2theta_step;
+    } while ( new_MAD < best_MAD );
+    new_MAD = best_MAD;
+    do
+    {
+    best_MAD = new_MAD;
+    Angle average_2theta_step = best_average_2theta_step + original_average_two_theta_step / 1000000.0;
+    offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * average_2theta_step );
+    calculate_new_two_theta_values( size(), offset, average_2theta_step, new_2theta_values );
+    new_MAD = calculate_sample_MAD_do_not_subtract_average( two_theta_values_, new_2theta_values );
+    if ( new_MAD < best_MAD )
+       best_average_2theta_step = average_2theta_step;
+    } while ( new_MAD < best_MAD );
+    offset = average_2theta - ( ( ( N - 1.0 ) / 2.0 ) * best_average_2theta_step );
+    calculate_new_two_theta_values( size(), offset, best_average_2theta_step, new_2theta_values );
+    return new_2theta_values;
+}
+
+// ********************************************************************************
+
+void calculate_new_two_theta_values( const size_t npoints, const Angle offset, const Angle two_theta_step, std::vector< Angle > & new_two_theta_values )
+{
+    new_two_theta_values.clear();
+    new_two_theta_values.reserve( npoints );
+    for ( size_t i( 0 ); i != npoints; ++i )
+        new_two_theta_values.push_back( offset + static_cast<double>(i) * two_theta_step );
+}
+
+// ********************************************************************************
+
+void PowderPattern::replace_two_theta_values( const std::vector< Angle > & new_two_theta_values )
+{
+    if ( two_theta_values_.size() != new_two_theta_values.size() )
+        throw std::runtime_error( "PowderPattern::replace_two_theta_values(): number of values must be the same." );
+    two_theta_values_ = new_two_theta_values;
+}
+
+// ********************************************************************************
+
+void PowderPattern::replace_two_theta_values_and_interpolate_intensities( const std::vector< Angle > & new_two_theta_values )
+{
+    // What do we do with the ESDs?
+    // If the new value is between i and i+1, then the value will be different from what it would be if it is between i-1 and i.
+    // So ideally uou want every value to be the weighted average of i-1, i and i+1. How to even do that?
+    // i = 0 and i = N-1 are then edge cases.
+    throw std::runtime_error( "PowderPattern::replace_two_theta_values_and_interpolate_intensities(): not impemented." );
 }
 
 // ********************************************************************************
