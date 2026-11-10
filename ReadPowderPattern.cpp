@@ -277,6 +277,9 @@ PowderPattern read_dat( const FileName & file_name )
     size_t npoints = round_to_int( ( ( two_theta_end - two_theta_start ) / two_theta_step ) ) + 1;
     if ( npoints < 2 )
         throw std::runtime_error( "PowderPattern::read_dat(): No data." );
+    std::cout << "PowderPattern::read_dat(): two_theta_step as read       = " << two_theta_step << std::endl;
+    two_theta_step = ( two_theta_end - two_theta_start ) / ( static_cast<double>(npoints) - 1.0 );
+    std::cout << "PowderPattern::read_dat(): two_theta_step as calculated = " << two_theta_step << std::endl;
     size_t i( 0 );
     while ( text_file_reader.get_next_line( words ) )
     {
@@ -286,11 +289,13 @@ PowderPattern read_dat( const FileName & file_name )
             ++i;
         }
     }
+    if ( i < 2 )
+        throw std::runtime_error( "PowderPattern::read_dat(): No data (i)." );
     if ( i != npoints )
         std::cout << "PowderPattern::read_dat(): Warning: the number of data points in the file (" + size_t2string( i ) + ") disagrees with the number in the header (" + size_t2string( npoints ) + ")." << std::endl;
     else
         std::cout << "PowderPattern::read_dat(): the number of data points in the file (" + size_t2string( i ) + ") agrees with the number in the header (" + size_t2string( npoints ) + ")." << std::endl;
-    std::cout << "PowderPattern::read_dat(): two_theta_end as calculated     = " << ( i * two_theta_step ) + two_theta_start << std::endl;
+    std::cout << "PowderPattern::read_dat(): two_theta_end as calculated     = " << result.two_theta_end() << std::endl;
     std::cout << "PowderPattern::read_dat(): two_theta_end as read from file = " << two_theta_end << std::endl;
     return result;
 }
