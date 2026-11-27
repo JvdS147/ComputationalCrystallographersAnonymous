@@ -572,7 +572,7 @@ std::vector< Angle > PowderPattern::make_two_theta_step_uniform() const
     // We want the new points not to be biased towards any singular point (like the start or the end).
     // We have three pieces of information that are determined by all points with equal weight:
     // 1. The average 2theta step size, ( 2theta_end - 2theta_start ) / ( N - 1 )
-    // 2. The centre of the powder pattern, i.e. the average of all 2theta values (actually, if slightly off this would just be absorbed in the zero-point error).
+    // 2. The centre of the powder pattern, i.e. <2theta>, i.e. the average of all 2theta values (actually, if slightly off this would just be absorbed in the zero-point error).
     // 3. The number of points.
     // With these three pieces of information we can calculate the exact 2theta value for each point.
     // Assuming we write the 2theta value of each point as offset + i*step, with i running from 0 to N-1,

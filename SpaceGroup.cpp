@@ -532,6 +532,7 @@ void SpaceGroup::generate_code() const
 
 void SpaceGroup::show() const
 {
+    std::cout << "Name: " << name_ << std::endl;
     std::cout << "Symmetry operators:" << std::endl;
     for ( size_t i( 0 ); i != symmetry_operators_.size(); ++i )
         std::cout << symmetry_operators_[i].to_string() << std::endl;
@@ -549,7 +550,46 @@ void SpaceGroup::show() const
     }
     else
         std::cout << "No inversion" << std::endl;
-    std::cout << "Name: " << name_ << std::endl;
+    std::cout << "Floating axes:" << std::endl;
+    bool at_least_one_floating_axis( false );
+    if ( ( centring_.centring_type() == Centring::R_OBVERSE ) || 
+         ( centring_.centring_type() == Centring::R_REVERSE ) )
+    {
+        Matrix3D sum;
+        for ( size_t i( 1 ); i != representative_symmetry_operators_.size(); ++i )
+            sum += representative_symmetry_operators_[ i ].rotation();
+        sum.show();
+
+//        if ( )
+//        {
+//            std::cout << "Body diagonal" << std::endl;
+//            at_least_one_floating_axis = true;
+//        }
+//
+//        for ( size_t i( 0 ); i != is_floating_axis_.size(); ++i )
+//            is_floating_axis_[i] = ( ! nearly_zero( sum.value( i, i ) ) );
+
+    }
+    else
+    {
+        bool at_least_one_floating_axis( false );
+        for ( size_t i( 0 ); i != is_floating_axis_.size(); ++i )
+        {
+            if ( is_floating_axis_[i] )
+            {
+                if ( i == 0 )
+                    std::cout << "a";
+                else if ( i == 1 )
+                    std::cout << "b";
+                else if ( i == 2 )
+                    std::cout << "c";
+                std::cout << "-axis" << std::endl;
+                at_least_one_floating_axis = true;
+            }
+        }
+    }
+    if ( ! at_least_one_floating_axis )
+        std::cout << "None" << std::endl;
 }
 
 // ********************************************************************************
@@ -648,7 +688,7 @@ void SpaceGroup::decompose()
  //       throw std::runtime_error( "SpaceGroup::decompose(): Error: number of symmetry operators not consistent." );
     }
     is_floating_axis_ = std::vector< bool >( 3, false );
-    if ( ! has_inversion_ )
+    if ( ( ! has_inversion_ ) && ( centring_.is_primitive() ) )
     {
         Matrix3D sum;
         for ( size_t i( 1 ); i != representative_symmetry_operators_.size(); ++i )
