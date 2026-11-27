@@ -552,39 +552,28 @@ void SpaceGroup::show() const
         std::cout << "No inversion" << std::endl;
     std::cout << "Floating axes:" << std::endl;
     bool at_least_one_floating_axis( false );
-    if ( ( centring_.centring_type() == Centring::R_OBVERSE ) || 
-         ( centring_.centring_type() == Centring::R_REVERSE ) )
+    if ( ! has_inversion_ )
     {
-        Matrix3D sum;
-        for ( size_t i( 1 ); i != representative_symmetry_operators_.size(); ++i )
-            sum += representative_symmetry_operators_[ i ].rotation();
-        sum.show();
-
-//        if ( )
-//        {
-//            std::cout << "Body diagonal" << std::endl;
-//            at_least_one_floating_axis = true;
-//        }
-//
-//        for ( size_t i( 0 ); i != is_floating_axis_.size(); ++i )
-//            is_floating_axis_[i] = ( ! nearly_zero( sum.value( i, i ) ) );
-
-    }
-    else
-    {
-        bool at_least_one_floating_axis( false );
-        for ( size_t i( 0 ); i != is_floating_axis_.size(); ++i )
+        if ( body_diagonal_is_floating_axis_ )
         {
-            if ( is_floating_axis_[i] )
+            std::cout << "Body diagonal" << std::endl;
+            at_least_one_floating_axis = true;
+        }
+        else
+        {
+            for ( size_t i( 0 ); i != is_floating_axis_.size(); ++i )
             {
-                if ( i == 0 )
-                    std::cout << "a";
-                else if ( i == 1 )
-                    std::cout << "b";
-                else if ( i == 2 )
-                    std::cout << "c";
-                std::cout << "-axis" << std::endl;
-                at_least_one_floating_axis = true;
+                if ( is_floating_axis_[i] )
+                {
+                    if ( i == 0 )
+                        std::cout << "a";
+                    else if ( i == 1 )
+                        std::cout << "b";
+                    else if ( i == 2 )
+                        std::cout << "c";
+                    std::cout << "-axis" << std::endl;
+                    at_least_one_floating_axis = true;
+                }
             }
         }
     }
@@ -688,13 +677,33 @@ void SpaceGroup::decompose()
  //       throw std::runtime_error( "SpaceGroup::decompose(): Error: number of symmetry operators not consistent." );
     }
     is_floating_axis_ = std::vector< bool >( 3, false );
-    if ( ( ! has_inversion_ ) && ( centring_.is_primitive() ) )
+    body_diagonal_is_floating_axis_ = false;
+    if ( ! has_inversion_ )
     {
         Matrix3D sum;
         for ( size_t i( 1 ); i != representative_symmetry_operators_.size(); ++i )
             sum += representative_symmetry_operators_[ i ].rotation();
-        for ( size_t i( 0 ); i != is_floating_axis_.size(); ++i )
-            is_floating_axis_[i] = ( ! nearly_zero( sum.value( i, i ) ) );
+        bool all_entries_are_one_third( true );
+        for ( size_t i( 0 ); i != 3; ++i )
+        {
+            for ( size_t j( 0 ); j != 3; ++j )
+            {
+                if ( round_to_int( sum.value( i, j ) ) * 3 != representative_symmetry_operators_.size() )
+                {
+                   all_entries_are_one_third = false;
+                   break;
+                }
+            }
+            if ( ! all_entries_are_one_third )
+              break;
+        }
+        if ( all_entries_are_one_third )
+           body_diagonal_is_floating_axis_ = true;
+        else
+        {
+            for ( size_t i( 0 ); i != is_floating_axis_.size(); ++i )
+                is_floating_axis_[i] = ( ! nearly_zero( sum.value( i, i ) ) );
+        }
     }
 }
 

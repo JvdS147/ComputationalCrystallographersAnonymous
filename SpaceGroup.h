@@ -106,9 +106,11 @@ public:
     bool has_inversion_at_origin() const { return has_inversion_at_origin_; }
 
     // i = 0, 1, 2 for x, y, z.
-    // I think that the diagonal in some cubic space groups can be a floating axis, so this
-    // will not always work.
+    // In trigonal space groups in the rhombohedral setting, the body diagonal can be a floating axis.
     bool is_floating_axis( const size_t i ) const { return is_floating_axis_[i]; }
+
+    // In trigonal space groups in the rhombohedral setting, the body diagonal can be a floating axis.
+    bool body_diagonal_is_floating_axis() const { return body_diagonal_is_floating_axis_; }
 
     // All elements of the rotation matrix of a standard symmetry operator are -1, 0 or 1.
     // All elements of the translation vector are 0, 1/6, 1/4, 1/3, 1/2, 2/3, 3/4 or 5/6.
@@ -173,6 +175,7 @@ private:
     Vector3D translation_of_inversion_;
     std::string name_;
     std::vector< bool > is_floating_axis_;
+    bool body_diagonal_is_floating_axis_;
 
     void decompose();
 
