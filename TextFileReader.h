@@ -60,23 +60,23 @@ class TextFileReader
 {
 public:
 
-//    TextFileReader();
-
     explicit TextFileReader( const FileName & file_name );
 
-    // For testing
- //   explicit TextFileReader( const std::vector< std::string > & lines );
+    explicit TextFileReader( const std::vector< std::string > & lines );
 
-    ~TextFileReader() { input_file_.close(); }
+    ~TextFileReader();
 
     bool get_next_line( std::vector< std::string > & words );
 
     bool get_next_line( std::string & line );
 
-    // Returns the current line (e.g. for error reporting)
+    // Returns the current line (e.g. for error reporting).
     std::string get_line() const { return line_; }
 
-    // If any of the following strings is found at the start of a line, that line is skipped
+    // In keeping with silly C++ convention: zero-based.
+    size_t line_number() const { return line_number_; }
+
+    // If any of the following strings is found at the start of a line, that line is skipped.
     void set_comment_identifiers( const std::vector< std::string > & comment_identifiers ) { comment_identifiers_ = comment_identifiers; }
 
     bool skip_empty_lines() const { return skip_empty_lines_; }
@@ -88,11 +88,9 @@ public:
     bool allow_single_quotes() const { return allow_single_quotes_; }
     void set_allow_single_quotes( const bool allow_single_quotes ) { allow_single_quotes_ = allow_single_quotes; }
 
-//    std::vector< std::string > words() const;
-
     // Causes the next read to return the current line again.
     // This can potentially lead to strange results if this function is called
-    // after the last line has been read
+    // after the last line has been read.
     // Perhaps we should instead add a function "peek_next_line()",
     // which allows you to look at the following line without going to the next line on the next read.
     void push_back_last_line() const { push_back_last_line_ = true; }
@@ -103,9 +101,14 @@ private:
     size_t line_number_;
     bool skip_empty_lines_;
     bool skip_whitespace_only_lines_;
-    bool allow_single_quotes_; // Ugly name and quick hack to allow reading of .inp files without trying to interpret "'"
+    bool allow_single_quotes_; // Ugly name and quick hack to allow reading of .inp files without trying to interpret "'".
     std::vector< std::string > comment_identifiers_;
     mutable bool push_back_last_line_;
+
+    bool is_file_; // Is it a file or is it a std::vector< std::string >.
+
+    std::vector< std::string > lines_;
+
 };
 
 #endif // TEXTFILEREADER_H

@@ -117,8 +117,8 @@ public:
     bool suppressed( const size_t i ) const { return suppressed_[i]; }
     void set_suppressed( const size_t i, const bool value ) { suppressed_[i] = value; }
 
-    // Checks if there are overlapping atoms
-    // Checks if any atom labels are duplicate
+    // Checks if there are overlapping atoms.
+    // Checks if any atom labels are duplicate.
     void basic_checks() const;
 
     void make_atom_labels_unique();

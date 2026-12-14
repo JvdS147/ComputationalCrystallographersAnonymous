@@ -31,19 +31,24 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string>
 #include <stdexcept>
 
+template <class T>
 class CheckFoundItem
 {
 public:
 
-    explicit CheckFoundItem( double & value ): value_(value), found_(false) {}
-    CheckFoundItem( double & value, const std::string & identifier ): value_(value), found_(false),identifier_(identifier) {}
+    explicit CheckFoundItem( const std::string & identifier ): found_(false), identifier_(identifier) {}
 
-  //  ~CheckFoundItem() { if ( ! found_ ) throw std::runtime_error( "CheckFoundItem(): item not found." ); }
+    ~CheckFoundItem() { if ( ! found_ ) throw std::runtime_error( "CheckFoundItem(): " + identifier_ + " not found." ); }
+
+    T value() const { if ( ! found_ ) throw std::runtime_error( "CheckFoundItem(): " + identifier_ + " not found." ); else return value_; }
+
+    void set_value( const T & value ) { value_ = value; found_ = true; }
 
 private:
-    double & value_;
+    T value_;
     bool found_;
     std::string identifier_;
 };
 
 #endif // CHECKFOUNDITEM_H
+

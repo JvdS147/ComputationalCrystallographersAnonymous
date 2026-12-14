@@ -26,7 +26,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ********************************************* */
 
 #include "ReadCif.h"
-#include "CheckFoundItem.h"
 #include "CrystalStructure.h"
 #include "FileName.h"
 #include "StringFunctions.h"
@@ -437,10 +436,18 @@ void deal_with_loop( TextFileReader & text_file_reader, CrystalStructure & cryst
 
 // A very simple cif reader, can essentially only read cifs from MD trajectories
 // from Materials Studio.
+
 void read_cif( const FileName & file_name, CrystalStructure & crystal_structure )
 {
-    crystal_structure = CrystalStructure();
     TextFileReader text_file_reader( file_name );
+    read_cif( text_file_reader, crystal_structure );
+}
+
+// ********************************************************************************
+
+void read_cif( TextFileReader & text_file_reader, CrystalStructure & crystal_structure )
+{
+    crystal_structure = CrystalStructure();
     text_file_reader.set_skip_empty_lines( true ); // This is crucial.
     std::vector< std::string > comment_identifiers;
     comment_identifiers.push_back( "#" );

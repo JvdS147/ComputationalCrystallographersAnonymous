@@ -30,9 +30,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 class CrystalStructure;
 class FileName;
+class TextFileReader;
 
 // Can only read extremely simple cifs such as those written out by Mercury, GRACE or the MD in Materials Studio.
 void read_cif( const FileName & file_name, CrystalStructure & crystal_structure );
+
+void read_cif( TextFileReader & text_file_reader, CrystalStructure & crystal_structure );
 
 // Entirely text based: removes all lines with five fields or more of which the first field starts with "H" or "D",
 // the second field is "H" or "D" and the third, fourth and fifth field are floating point numbers.

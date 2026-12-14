@@ -38,11 +38,34 @@ TextFileReader::TextFileReader( const FileName & file_name ):
 input_file_( file_name.full_name().c_str() ),
 line_number_(0),
 skip_empty_lines_(false),
+skip_whitespace_only_lines_(false),
 allow_single_quotes_(false),
-push_back_last_line_(false)
+push_back_last_line_(false),
+is_file_(true)
 {
     if ( ! input_file_ )
        throw std::runtime_error( std::string( "TextFileReader::TextFileReader(): Could not open file " ) + file_name.full_name() );
+}
+
+// ********************************************************************************
+
+TextFileReader::TextFileReader( const std::vector< std::string > & lines ):
+line_number_(0),
+skip_empty_lines_(false),
+skip_whitespace_only_lines_(false),
+allow_single_quotes_(false),
+push_back_last_line_(false),
+is_file_(false),
+lines_(lines)
+{
+}
+
+// ********************************************************************************
+
+TextFileReader::~TextFileReader()
+{
+    if ( is_file_ )
+        input_file_.close();
 }
 
 // ********************************************************************************
@@ -73,12 +96,21 @@ bool TextFileReader::get_next_line( std::string & line )
     }
     do
     {
-        if ( ! getline( input_file_, line_ ) )
-            return false;
-        // remove \r
-        line_ = remove( line_, '\r');
+        if ( is_file_ )
+        {
+            if ( ! getline( input_file_, line_ ) )
+                return false;
+            // remove \r
+            line_ = remove( line_, '\r');
+        }
+        else
+        {
+            if ( ! ( line_number_ < lines_.size() ) )
+                return false;
+            line_ = lines_[line_number_];
+        }
         ++line_number_;
-        // Skip comments
+        // Skip comments.
         bool is_comment( false );
         for ( size_t i( 0 ); i != comment_identifiers_.size(); ++i )
         {

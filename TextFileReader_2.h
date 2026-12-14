@@ -46,6 +46,13 @@ class FileName;
 // C++ in principle uses (e.g. absorbs upon reading) \n
 // This class deletes all \r characters from all input.
 
+// Example code:
+//    TextFileReader_2 input_file( FileName( "file_name.txt" ) );
+//    for ( size_t iLine( 0 ); iLine != input_file.size(); ++iLine )
+//    {
+//        std::string line = input_file.line( iLine );
+//    }
+
 // @@ It would really be nice if this class interface and the interface of TextFileReader were essentially the same.
 // @@ Would be nice to include some kind of filter, like an on-the-fly purge?
 
