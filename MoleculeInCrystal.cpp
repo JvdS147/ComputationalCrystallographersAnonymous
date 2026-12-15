@@ -29,31 +29,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // ********************************************************************************
 
-MoleculeInCrystal::MoleculeInCrystal()
+MoleculeInCrystal::MoleculeInCrystal( const std::vector< size_t > & atom_indices ):
+atom_indices_(atom_indices)
 {
-}
-
-
-//bool MoleculeInCrystal::is_on_special_position( const CrystalStructure & crystal_structure ) const
-//{
-//}
-
-// ********************************************************************************
-
-void MoleculeInCrystal::add_atoms( const std::vector< Atom > & atoms )
-{
-    atoms_.reserve( atoms_.size() + atoms.size() );
-    atoms_.insert( atoms_.end(), atoms.begin(), atoms.end() );
-}
-
-// ********************************************************************************
-
-Vector3D MoleculeInCrystal::centre_of_mass() const
-{
-    Vector3D result;
-    for ( size_t i( 0 ); i != natoms(); ++i )
-        result += atom( i ).position();
-    return result / natoms();
 }
 
 // ********************************************************************************

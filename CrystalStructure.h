@@ -143,7 +143,7 @@ public:
     // perceive_molecules();
     // remove_symmetry_related_molecules();
     //
-    // And some intermediate results may actually be very useful
+    // And some intermediate results may actually be very useful.
 
     // Only the asymmetric unit is kept, everything else is deleted.
     void reduce_to_asymmetric_unit( const double tolerance = 0.001 );
@@ -161,23 +161,17 @@ public:
     // @@ Should this be made such that it can only be applied once? (I.e. is ignored when called again after first call.)
     void apply_space_group_symmetry( const bool relabel_atoms = true );
 
-    // Moves atoms, currently only using integer translations, but symmetry operators
-    // should also be included, so that the atoms form connected molecules.
-    // This is important when dealing with floating axes.
     // If a molecule is on a special position, this function does NOT generate the second half.
-    void move_atoms_to_form_molecules( const bool include_symmetry_operators );
+    void move_atoms_to_form_molecules();
 
     void perceive_molecules( const bool I_know_Zprime_is_one = false );
 
-    // @@ This requires that you run the molecule preception method first
+    // @@ This requires that you run the molecule preception method first.
     void remove_symmetry_related_molecules();
 
     size_t nmolecules() const { return molecules_.size(); }
 
-    // This returns a copy, so would copy all atoms.
     MoleculeInCrystal molecule_in_crystal( const size_t i ) const;
-
-    void set_molecule_in_crystal( const size_t i, const MoleculeInCrystal & molecule_in_crystal ) { molecules_[i] = molecule_in_crystal; }
 
     // point is in fractional coordinates.
     // Tolerance is in Angstrom.
@@ -186,13 +180,11 @@ public:
 
     PointGroup point_is_on_special_position_const( Vector3D point, const double tolerance = 0.01 ) const;
 
-    // @@ Can't be const because it calls perceive_molecules()
     PointGroup molecule_is_on_special_position( const size_t i, const double tolerance = 0.01 ) const;
 
     // Must have called perceive_molecules() first.
     SpecialPositionsReport special_positions_report() const;
 
-    // @@ This is problematic because MoleculeInCrystal stores copies of all the atoms.
     void move_molecule( const size_t i, const Vector3D shift );
 
     void convert_to_P1();
@@ -224,6 +216,9 @@ public:
 
     // Needed for volume calculations: all atoms in the unit cell + a thin layer on every surface of thickness (greatest VdW radius + probe_radius).
     void pack_crystal( const double probe_radius );
+
+    // Fractional coordinates.
+    Vector3D molecular_centre_of_mass( const size_t i, const bool include_hydrogen_atoms ) const;
 
     // Fractional coordinates.
     Vector3D centre_of_mass( const bool include_hydrogen_atoms ) const;

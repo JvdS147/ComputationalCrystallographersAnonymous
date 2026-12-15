@@ -333,7 +333,7 @@ void CrystalStructure::apply_space_group_symmetry( const bool relable_atoms )
 
 // ********************************************************************************
 
-void CrystalStructure::move_atoms_to_form_molecules( const bool include_symmetry_operators )
+void CrystalStructure::move_atoms_to_form_molecules()
 {
     std::vector< bool > has_been_connected( natoms(), false );
     connectivity_table_ = ConnectivityTable( natoms() );
@@ -343,25 +343,18 @@ void CrystalStructure::move_atoms_to_form_molecules( const bool include_symmetry
         for ( size_t j( i+1 ); j != natoms(); ++j )
         {
             Atom jAtom = atom( j );
-            double distance2;
-            if ( include_symmetry_operators )
-                distance2 = shortest_distance2( iAtom.position(), jAtom.position() );
-            else
-                distance2 = crystal_lattice_.shortest_distance2( iAtom.position(), jAtom.position() );
+            double distance2 = shortest_distance2( iAtom.position(), jAtom.position() );
             if ( are_bonded( iAtom.element(), jAtom.element(), distance2 ) )
             {
                 // Add this one to the connectivity table.
                 connectivity_table_.set_value( i, j, 1 );
-                // Move atom j so that it really bonds to atom i
+                // Move atom j so that it really bonds to atom i.
                 double distance;
                 Vector3D difference_vector;
-                if ( include_symmetry_operators )
-                    shortest_distance( iAtom.position(), jAtom.position(), distance, difference_vector );
-                else
-                    crystal_lattice_.shortest_distance( iAtom.position(), jAtom.position(), distance, difference_vector );
+                shortest_distance( iAtom.position(), jAtom.position(), distance, difference_vector );
                 if ( ! nearly_equal( jAtom.position(), iAtom.position() + difference_vector ) )
                 {
-                    // If we are here, we have to move atom j to connect it to atom i
+                    // If we are here, we have to move atom j to connect it to atom i.
                     if ( ! has_been_connected[j] )
                     {
                         jAtom.set_position( iAtom.position() + difference_vector );
@@ -400,17 +393,10 @@ void CrystalStructure::perceive_molecules( const bool I_know_Zprime_is_one )
         reduce_to_asymmetric_unit();
         apply_space_group_symmetry();
     }
-    move_atoms_to_form_molecules( false );
+    move_atoms_to_form_molecules();
     std::vector< std::vector< size_t > > molecules = split( connectivity_table_ );
     for ( size_t i( 0 ); i != molecules.size(); ++i )
-    {
-        MoleculeInCrystal molecule_in_crystal;
-        for ( size_t j( 0 ); j != molecules[i].size(); ++j )
-        {
-            molecule_in_crystal.add_atom( atom( molecules[i][j] ) );
-        }
-        molecules_.push_back( molecule_in_crystal );
-    }
+        molecules_.push_back( MoleculeInCrystal( molecules[i] ) );
 }
 
 // ********************************************************************************
@@ -423,12 +409,11 @@ void CrystalStructure::remove_symmetry_related_molecules()
 
 // ********************************************************************************
 
-// This returns a copy, so would copy all atoms.
 MoleculeInCrystal CrystalStructure::molecule_in_crystal( const size_t i ) const
 {
     if ( i < molecules_.size() )
         return molecules_[i];
-    throw std::runtime_error( "CrystalStructure::molecule_in_crystal(): i >= molecules_.size()." );
+    throw std::runtime_error( "CrystalStructure::molecule_in_crystal(): Error: index out of bounds." );
 }
 
 // ********************************************************************************
@@ -504,7 +489,9 @@ PointGroup CrystalStructure::point_is_on_special_position_const( Vector3D point,
 
 PointGroup CrystalStructure::molecule_is_on_special_position( const size_t i, const double tolerance ) const
 {
-    return point_is_on_special_position_const( molecule_in_crystal( i ).centre_of_mass(), tolerance );
+    // It is tempting not to include hydrogen atoms here as missing hydrogen atoms would upset the calculation,
+    // but that would lead to undefined behaviour if H2 is present.
+    return point_is_on_special_position_const( molecular_centre_of_mass( i, true ), tolerance );
 }
 
 // ********************************************************************************
@@ -554,14 +541,16 @@ SpecialPositionsReport CrystalStructure::special_positions_report() const
 
 // ********************************************************************************
 
-// @@ This is problematic because MoleculeInCrystal stores copies of all the atoms.
 void CrystalStructure::move_molecule( const size_t i, const Vector3D shift )
 {
+    if ( ! ( i < molecules_.size() ) )
+        throw std::runtime_error( "CrystalStructure::move_molecule(): index out of bounds." );
     for ( size_t j( 0 ); j != molecules_[i].natoms(); ++j )
     {
-        Atom new_atom( molecules_[i].atom( j ) );
+        size_t atom_index( molecules_[i].atom_index( j ) );
+        Atom new_atom( atom( atom_index ) );
         new_atom.set_position( new_atom.position() + shift );
-        molecules_[i].set_atom( j, new_atom );
+        set_atom( atom_index, new_atom );
     }
 }
 
@@ -818,10 +807,34 @@ void CrystalStructure::pack_crystal( const double probe_radius )
 
 // ********************************************************************************
 
+// Fractional coordinates.
+Vector3D CrystalStructure::molecular_centre_of_mass( const size_t i, const bool include_hydrogen_atoms ) const
+{
+    if ( ! ( i < molecules_.size() ) )
+        throw std::runtime_error( "CrystalStructure::molecular_centre_of_mass(): index out of bounds." );
+    bool ignore_hydrogens = ( ! include_hydrogen_atoms ); // Ignore deuteriums as well?
+    bool weigh_by_atomic_weight( false );
+    Vector3D result;
+    double sum_of_weights( 0.0 );
+    for ( size_t j( 0 ); j != molecules_[i].natoms(); ++j )
+    {
+        size_t jAtom = molecules_[i].atom_index( j );
+        if ( ignore_hydrogens && ( atoms_[ jAtom ].element() == Element( "H" ) ) )
+            continue;
+        double weight = ( weigh_by_atomic_weight ) ? atoms_[ jAtom ].element().atomic_weight() : 1.0;
+        result += weight * atoms_[ jAtom ].position();
+        sum_of_weights += weight;
+    }
+    if ( sum_of_weights < 0.5 )
+        throw std::runtime_error( "CrystalStructure::molecular_centre_of_mass(): there are no atoms, centre of mass is undefined." );
+    result /= sum_of_weights;
+    return result;
+}
+
+// ********************************************************************************
+
 Vector3D CrystalStructure::centre_of_mass( const bool include_hydrogen_atoms ) const
 {
-    if ( atoms_.empty() )
-        throw std::runtime_error( "CrystalStructure::centre_of_mass(): there are no atoms, centre of mass is undefined." );
     bool ignore_hydrogens = ( ! include_hydrogen_atoms ); // Ignore deuteriums as well?
     bool weigh_by_atomic_weight( false );
     Vector3D result;
@@ -834,6 +847,8 @@ Vector3D CrystalStructure::centre_of_mass( const bool include_hydrogen_atoms ) c
         result += weight * atoms_[ i ].position();
         sum_of_weights += weight;
     }
+    if ( sum_of_weights < 0.5 )
+        throw std::runtime_error( "CrystalStructure::centre_of_mass(): there are no atoms, centre of mass is undefined." );
     result /= sum_of_weights;
     return result;
 }

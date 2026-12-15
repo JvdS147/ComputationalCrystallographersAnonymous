@@ -36,42 +36,32 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     A molecule in a crystal, in other words, the atoms have 3D coordinates and these 3D coordinates are fractional coordinates.
     It has a method "is_on_special_position()", which is also pretty specific to a molecule in a crystal.
     The crystal lattice is not stored with the molecule but must be kept track of by the user.
-    
+
     I guess this means that this molecule can be disordered (whereas a Molecule2D or a Molecule3D cannot be disordered.
     A Molecule2D would be a chemical diagram, just a topology/connectivity, a Molecule3D would be the
     class that you would use in a conformer search, coordinates would be Cartesian and the molecule cannot be disordered.)
-    
+
     I could imagine that we use the centre of mass to represent the entire molecule (e.g. to check if two molecules are related by symmetry).
     The c.o.m. should then be precalculated and stored.
-    
+
+    Objects of this class can only be created by CrystalStructure::perceive_molecules().
+
+    The object stores indices to atoms in a CrystalStructure.
 */
 class MoleculeInCrystal
 {
 public:
 
-    // Default constructor
-    MoleculeInCrystal();
+    // @@ Should only be called by CrystalStructure::perceive_molecules(). Currently not enforced,
+    explicit MoleculeInCrystal( const std::vector< size_t > & atom_indices );
 
-    size_t natoms() const { return atoms_.size(); }
+    size_t natoms() const { return atom_indices_.size(); }
 
-    void add_atom( const Atom & atom ) { atoms_.push_back( atom ); }
-    void add_atoms( const std::vector< Atom > & atoms );
-
-    // This should probably be a member function of CrystalStructure: molecule_is_on_special_position( const size_t i );
-  //  bool is_on_special_position( const CrystalStructure & crystal_structure ) const;
-
-    Atom atom( const size_t i ) const { return atoms_[i]; }
-    
-    void set_atom( const size_t i, const Atom & new_atom ) { atoms_[i] = new_atom; }
-    
-    // Fractional coordinates
-    Vector3D centre_of_mass() const;
+    size_t atom_index( const size_t i ) const { return atom_indices_[i]; }
 
 private:
-    // @@ I do not understand the comment below
-    // The atom perception algorithm moves atoms so that they form connected molecules,
-    // so we cannot use indices but must really store entire atoms.
-    std::vector< Atom > atoms_;
+
+    std::vector< size_t > atom_indices_;
 };
 
 #endif // MOLECULEINCRYSTAL_H
