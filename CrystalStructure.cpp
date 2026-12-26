@@ -71,6 +71,20 @@ ChemicalFormula CrystalStructure::chemical_formula() const
 
 // ********************************************************************************
 
+ChemicalFormula CrystalStructure::chemical_formula_from_cif() const
+{
+    return chemical_formula_from_cif_;
+}
+
+// ********************************************************************************
+
+void CrystalStructure::set_chemical_formula_from_cif( const ChemicalFormula & chemical_formula )
+{
+    chemical_formula_from_cif_ = chemical_formula;
+}
+
+// ********************************************************************************
+
 void CrystalStructure::add_atom( const Atom & atom )
 {
     atoms_.push_back( atom );
@@ -106,14 +120,14 @@ void CrystalStructure::split_ADPs( const size_t i, const double factor )
     // Uiso = U_cart().trace() / 3.0;
     // U_cart().trace() = eigenvalues[2] + eigenvalues[1] + eigenvalues[0]
     // By splitting an atom over two positions, we say that only half of the largest principal axis is to be assigned to this atom, the other half should be assigned to the other atom.
-    // So the U_cart().trace() for this atom should be ( 0.5 * eigenvalues[2] ) + eigenvalues[1] + eigenvalues[0]
+    // So the U_cart().trace() for this atom should be ( 0.5 * eigenvalues[2] ) + eigenvalues[1] + eigenvalues[0].
     // double new_Uiso = ( ( 0.5 * eigenvalues[2] ) + eigenvalues[1] + eigenvalues[0] ) / 3.0;
     // I did not like these Uisos, they were too big. The volume of an ellipsoid is k * a * b * c where a, b, and c are the principal axes. For a sphere, it is k * r^3.
     // So just calculate the volume, and calculate the radius that would give a sphere with half the volume.
     double new_Uiso = std::pow( 0.5 * eigenvalues[2] * eigenvalues[1] * eigenvalues[0], 1.0/3.0 );
     // It is clear that some arbitrary scaling factor must be involved, because the size of the ADP depends on the probability level.
     // Empirically, 0.75 is a good value.
-    // r = r +/- s * sqrt( eigenvalues[2] ) * G-1 * eigenvectors[2]
+    // r = r +/- s * sqrt( eigenvalues[2] ) * G-1 * eigenvectors[2].
     Vector3D delta_r = factor * sqrt( eigenvalues[2] ) * ( crystal_lattice().orthogonal_to_fractional_matrix() * eigenvectors[2] );
     Atom new_atom( this_atom );
     new_atom.set_occupancy( 0.5 );
@@ -333,9 +347,8 @@ void CrystalStructure::apply_space_group_symmetry( const bool relable_atoms )
 
 // ********************************************************************************
 
-void CrystalStructure::move_atoms_to_form_molecules()
+void CrystalStructure::determine_connectivities()
 {
-    std::vector< bool > has_been_connected( natoms(), false );
     connectivity_table_ = ConnectivityTable( natoms() );
     for ( size_t i( 0 ); i != natoms(); ++i )
     {
@@ -343,35 +356,56 @@ void CrystalStructure::move_atoms_to_form_molecules()
         for ( size_t j( i+1 ); j != natoms(); ++j )
         {
             Atom jAtom = atom( j );
-            double distance2 = shortest_distance2( iAtom.position(), jAtom.position() );
+            double distance2 = crystal_lattice_.shortest_distance2( iAtom.position(), jAtom.position() );
             if ( are_bonded( iAtom.element(), jAtom.element(), distance2 ) )
             {
                 // Add this one to the connectivity table.
                 connectivity_table_.set_value( i, j, 1 );
-                // Move atom j so that it really bonds to atom i.
-                double distance;
-                Vector3D difference_vector;
-                shortest_distance( iAtom.position(), jAtom.position(), distance, difference_vector );
-                if ( ! nearly_equal( jAtom.position(), iAtom.position() + difference_vector ) )
-                {
-                    // If we are here, we have to move atom j to connect it to atom i.
-                    if ( ! has_been_connected[j] )
-                    {
-                        jAtom.set_position( iAtom.position() + difference_vector );
-                        set_atom( j, jAtom );
-                    }
-                    else if ( ! has_been_connected[i] )
-                    {
-                        iAtom.set_position( jAtom.position() - difference_vector );
-                        set_atom( i, iAtom );
-                    }
-                    else
-                        throw std::runtime_error( "CrystalStructure::move_atoms_to_form_molecules(): atoms i and j have both been moved but are not bonded." );
-                }
-                has_been_connected[i] = true;
-                has_been_connected[j] = true;
             }
         }
+    }
+    std::vector< std::vector< size_t > > molecules = split( connectivity_table_ );
+    molecules_.clear();
+    for ( size_t i( 0 ); i != molecules.size(); ++i )
+        molecules_.push_back( MoleculeInCrystal( molecules[i] ) );
+}
+
+// ********************************************************************************
+
+void CrystalStructure::move_atoms_to_form_molecules()
+{
+    for ( size_t iMol( 0 ); iMol != molecules_.size(); ++iMol )
+    {
+        std::vector< bool > has_been_connected( molecules_[iMol].natoms(), false );
+        has_been_connected[0] = true;
+        size_t nconnected = 1;
+        do
+        {
+            for ( size_t i( 0 ); i != molecules_[iMol].natoms(); ++i )
+            {
+                if ( ! has_been_connected[i] )
+                    continue; // We only grow from atoms that are connected to each other.
+                Atom iAtom = atom( molecules_[iMol].atom_index( i ) );
+                for ( size_t j( 0 ); j != molecules_[iMol].natoms(); ++j )
+                {
+                    if ( has_been_connected[j] )
+                        continue;
+                    if ( connectivity_table_.value( molecules_[iMol].atom_index( i ), molecules_[iMol].atom_index( j ) ) == 0 ) // They are not bonded.
+                        continue;
+                    Atom jAtom = atom( molecules_[iMol].atom_index( j ) );
+                    // Move atom j so that it really bonds to atom i.
+                    double distance;
+                    Vector3D difference_vector;
+                    crystal_lattice_.shortest_distance( iAtom.position(), jAtom.position(), distance, difference_vector );
+                    // If we are here, we have to move atom j to connect it to atom i.
+                    jAtom.set_position( iAtom.position() + difference_vector );
+                    set_atom( molecules_[iMol].atom_index( j ), jAtom );
+                    has_been_connected[j] = true;
+                    ++nconnected;
+                }
+            }
+        }
+        while ( nconnected != molecules_[iMol].natoms() );
     }
 }
 
@@ -393,18 +427,43 @@ void CrystalStructure::perceive_molecules( const bool I_know_Zprime_is_one )
         reduce_to_asymmetric_unit();
         apply_space_group_symmetry();
     }
+    determine_connectivities();
     move_atoms_to_form_molecules();
-    std::vector< std::vector< size_t > > molecules = split( connectivity_table_ );
-    for ( size_t i( 0 ); i != molecules.size(); ++i )
-        molecules_.push_back( MoleculeInCrystal( molecules[i] ) );
 }
 
 // ********************************************************************************
 
-// @@ This requires that you run the molecule perception method first
+// @@ This requires that you run the molecule perception method first.
 void CrystalStructure::remove_symmetry_related_molecules()
 {
-    
+    if ( atoms_.empty() )
+        return;
+    // I guess this can either happen because there are zero atoms or because CrystalStructure::perceive_molecules() has not been called yet.
+    if ( molecules_.empty() )
+       throw std::runtime_error( "CrystalStructure::remove_symmetry_related_molecules(): Error: there are no molecules." );
+    std::vector< bool > to_be_kept( molecules_.size(), true );
+    // If the centres of mass of two molecules are related by a symmetry element, remove one of the two molecules.
+    for ( size_t i( 0 ); i != molecules_.size(); ++i )
+    {
+        if ( ! to_be_kept[i] )
+            continue;
+        Vector3D i_atom_com = molecular_centre_of_mass( i, false );
+        for ( size_t j( i+1 ); j != molecules_.size(); ++j )
+        {
+            if ( ! to_be_kept[j] )
+                continue;
+            Vector3D j_atom_com = molecular_centre_of_mass( j, false );
+            if ( nearly_equal( i_atom_com, j_atom_com ) )
+                to_be_kept[j] = false;
+        }
+    }
+    std::vector< MoleculeInCrystal > new_molecules;
+    for ( size_t i( 0 ); i != molecules_.size(); ++i )
+    {
+        if ( to_be_kept[i] )
+            new_molecules.push_back( molecules_[i] );
+    }
+    molecules_ = new_molecules;
 }
 
 // ********************************************************************************
@@ -1309,6 +1368,28 @@ void CrystalStructure::calculate_topological_attributes()
         new_atom.set_topological_attributes( topological_attributes );
         this->set_atom( i, new_atom );
     }
+}
+
+// ********************************************************************************
+
+void CrystalStructure::show() const
+{
+    std::cout << "name = " << name_ << std::endl;
+    space_group_.show();
+    crystal_lattice_.show();
+    for ( size_t i( 0 ); i != molecules_.size(); ++i )
+    {
+        for ( size_t j( 0 ); j != molecules_[i].natoms(); ++j )
+            std::cout << molecules_[i].atom_index( j ) << " ";
+        std::cout << std::endl;
+    }
+
+//    std::vector< bool > suppressed_;
+    std::cout << "space_group_symmetry_has_been_applied_ = " <<  space_group_symmetry_has_been_applied_ << std::endl;
+    connectivity_table_.show();
+
+    for ( size_t i( 0 ); i != natoms(); ++i )
+        atoms_[i].show();
 }
 
 // ********************************************************************************

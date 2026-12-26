@@ -42,6 +42,7 @@ public:
 
     T value() const { if ( ! found_ ) throw std::runtime_error( "CheckFoundItem(): " + identifier_ + " not found." ); else return value_; }
 
+    // @@ What if the value has already been found? Should we have a parameter to indicate whether this is allowed or do we need a separate class for that?
     void set_value( const T & value ) { value_ = value; found_ = true; }
 
 private:

@@ -92,7 +92,7 @@ bool nearly_contains( const std::vector< T > & values, const T & value )
 // Basically generates a quick and dirty ASCII histogram (rotated by 90 degrees).
 std::string ASCII_histogram( const double min, const double max, const double value, const size_t max_size, const char c );
 
-// 1/0, true/false, t/f, yes/no, y/n, not case sensitive
+// 1/0, true/false, t/f, yes/no, y/n, not case sensitive.
 bool string2bool( const std::string & input );
 
 // For internal use only.
@@ -106,9 +106,9 @@ int string2integer( const std::string & input );
 size_t string2size_t( const std::string & input );
 
 // The configurability of double2string() suggests that a class is called for.
-// The class could be fed all numbers to be printed so that it can determine optimum values for length and precision
-// E.g. explicit "+"
-// E.g. allow_scientific_notation
+// The class could be fed all numbers to be printed so that it can determine optimum values for length and precision.
+// E.g. explicit "+".
+// E.g. allow_scientific_notation.
 class Double2String
 {
 public:
@@ -133,10 +133,10 @@ std::string double2string( const double input );
 
 std::string double2string_2( const double input, const size_t ndecimals );
 
-// Pads the string to e.g. "   1.000"
+// Pads the string to e.g. "   1.000".
 // If the length of the input value is longer than the padded length, a string with
 // the length of the input value is returned (so the value is never corrupted).
-// Precision takes precedence over maximum length, again the value (including its precision) is never corrupted
+// Precision takes precedence over maximum length, again the value (including its precision) is never corrupted.
 std::string double2string( const double input, const size_t precision, const size_t padded_length = 0, const char padding_character = ' ' );
 
 // Aligns positive and negative numbers by prepending positive numbers with the padding_character.
@@ -147,12 +147,12 @@ std::string double2string( const double input, const size_t precision, const siz
 // "-0.1234"        or        "-0.1234"
 std::string double2string_pad_plus( const double input, const size_t precision, const char padding_character = ' ' );
 
-// Pads the string to e.g. "0001"
+// Pads the string to e.g. "0001".
 // If the length of the input value is longer than the padded length, a string with
 // the length of the input value is returned (so the value is never corrupted).
 std::string size_t2string( const size_t input, const size_t padded_length = 0, const char padding_character = '0' );
 
-// Pads the string to e.g. "0001"
+// Pads the string to e.g. "0001".
 // If the length of the input value is longer than the padded length, a string with
 // the length of the input value is returned (so the value is never corrupted).
 std::string int2string( const int input, const size_t padded_length = 0, const char padding_character = '0' );

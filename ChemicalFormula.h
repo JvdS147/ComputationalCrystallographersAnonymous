@@ -42,7 +42,7 @@ class ChemicalFormula
 public:
 
     ChemicalFormula() : sort_by_atomic_number_(false) {}
-    
+
     // There will always be ambiguity, e.g. "BI" can mean Bismut or Boron and Iodine.
     // A solution would be to insist on writing "BI" as "B1I1", but that is unusal
     // and the whole point of a constructor is to do the work for you.
@@ -50,32 +50,34 @@ public:
     explicit ChemicalFormula( const std::string & input );
 
     void add_element( const Element element );
-    
+
     // Elements can be sorted by atomic number or in the "usual" order: C, H, D, rest alphabetical.
     // The default is: C, H, D, rest alphabetical.
     bool sort_by_atomic_number() const { return sort_by_atomic_number_; }
-    
-    void set_sort_by_atomic_number( const bool sort_by_atomic_number ) { sort_by_atomic_number_ = sort_by_atomic_number;}
 
-    // Multiplies the chemical formula by an integer, e.g. to convert from an asymmetric unit to a whole molecule
-    // This probably should not be a member function
+    void set_sort_by_atomic_number( const bool sort_by_atomic_number ) { sort_by_atomic_number_ = sort_by_atomic_number; }
+
+    // Multiplies the chemical formula by an integer, e.g. to convert from an asymmetric unit to a whole molecule.
+    // This probably should not be a member function.
     void multiply( const Fraction fraction );
 
     size_t size() const { return elements_.size(); }
-    
-    // See sort_by_atomic_number()
-    // Currently extremely wasteful but works and is safe
+
+    // See sort_by_atomic_number().
+    // Currently extremely wasteful but works and is safe.
     Element element( const size_t i ) const;
 
-    // See sort_by_atomic_number()
-    // Currently extremely wasteful but works and is safe
+    // See sort_by_atomic_number().
+    // Currently extremely wasteful but works and is safe.
     size_t number( const size_t i ) const;
 
     bool contains( const Element element ) const;
-    
+
+    size_t number( const Element element ) const;
+
     double molecular_weight() const;
 
-    // Uses Hofmann's values
+    // Uses Hofmann's values.
     double solid_state_volume() const;
 
     size_t nelectrons() const;

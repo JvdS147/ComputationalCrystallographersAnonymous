@@ -132,6 +132,25 @@ void Atom::set_Uiso( const double Uiso )
 
 // ********************************************************************************
 
+void Atom::show() const
+{
+    std::cout << "label = " << label_ << std::endl;
+    std::cout << "element = " << element_.symbol() << std::endl;
+    std::cout << "position = " << position_.to_string() << std::endl;
+    std::cout << "charge = " << charge_ << std::endl;
+    std::cout << "occupancy = " << occupancy_ << std::endl;
+
+//    ADPsType ADPs_type_;
+//    double Uiso_;
+//    AnisotropicDisplacementParameters anisotropic_displacement_parameters_;
+//    std::string disorder_assembly_;
+//    std::string disorder_group_;
+//    std::string topological_attributes_;
+
+}
+
+// ********************************************************************************
+
 // Throws if element not the same, also averages ADPs, which means that the atoms must have been
 // transformed to coincide (e.g. if they are symmetry-related).
 Atom average( const Atom & lhs, const Atom & rhs )

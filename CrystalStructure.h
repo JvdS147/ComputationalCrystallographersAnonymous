@@ -28,11 +28,11 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ********************************************* */
 
-class ChemicalFormula;
 class FileName;
 class Mapping;
 
 #include "Atom.h"
+#include "ChemicalFormula.h"
 #include "ConnectivityTable.h"
 #include "CrystalLattice.h"
 #include "DriftCorrection.h"
@@ -54,17 +54,17 @@ struct SpecialPositionsReport
 };
 
 /*
-  A crystal structure
+  A crystal structure.
 
   Class is schizofrenic regarding what is stored: asymmetric unit or all atoms in the unit cell
-  (or anything in between or even more atoms)
+  (or anything in between or even more atoms).
 
 */
 class CrystalStructure
 {
 public:
 
-    // Default constructor
+    // Default constructor.
     CrystalStructure();
 
     std::string name() const { return name_; }
@@ -83,8 +83,11 @@ public:
 
     // This is an expensive method...
     std::vector< Atom > atoms() const { return atoms_; }
-    
+
     ChemicalFormula chemical_formula() const;
+
+    ChemicalFormula chemical_formula_from_cif() const;
+    void set_chemical_formula_from_cif( const ChemicalFormula & chemical_formula );
 
     void reserve_natoms( const size_t value ) { atoms_.reserve( value ); suppressed_.reserve( value ); }
     void add_atom( const Atom & atom );
@@ -104,11 +107,11 @@ public:
     // Hydrogen atoms are assigned 1.2 * the global Uiso value.
     void set_global_Uiso( const double Uiso );
 
-    // Replaces an existing atom, enables making changes to atoms in the crystal
+    // Replaces an existing atom, enables making changes to atoms in the crystal.
     // The alternative would have been to make atom(size_t) return a reference.
     // To keep all other attributes of the atom use something like:
     // Atom new_atom = crystal_structure.atom( i );
-    // new_atom.set_X( X_new ); // Change property X to X_new
+    // new_atom.set_X( X_new ); // Change property X to X_new.
     // crystal_structure.set_atom( i, new_atom );
     void set_atom( const size_t i, const Atom & atom );
 
@@ -137,10 +140,12 @@ public:
     void list_all_bonds( std::vector< std::string > & labels_1, std::vector< std::string > & labels_2, std::vector< double > & bonds ) const;
     void list_all_angles( std::vector< std::string > & labels_1, std::vector< std::string > & labels_2, std::vector< std::string > & labels_3, std::vector< double > & angles ) const;
 
-    // @@ The only correct way to interpret a CrystalStructure correctly is to use the series of commands:
+    // The only correct way to interpret a CrystalStructure correctly is to use the series of commands:
     // reduce_to_asymmetric_unit();
     // apply_space_group_symmetry();
-    // perceive_molecules();
+    // determine_connectivities();
+    // move_atoms_to_form_molecules();
+    // reduce_to_asymmetric_unit(), apply_space_group_symmetry(), determine_connectivities() and move_atoms_to_form_molecules() is done by perceive_molecules().
     // remove_symmetry_related_molecules();
     //
     // And some intermediate results may actually be very useful.
@@ -157,13 +162,16 @@ public:
     // @@ How is this different from convert_to_P1()? (Space group is not reset...)
     // @@ How is this different from supercell( 1, 1, 1 ) ?
     // @@ If a molecule on a special position is present and it has been expanded and saved to cif by Mercury,
-    // this method gives the wrong answer because.
+    // this method gives the wrong answer because some atoms are now duplicates.
     // @@ Should this be made such that it can only be applied once? (I.e. is ignored when called again after first call.)
     void apply_space_group_symmetry( const bool relabel_atoms = true );
+
+    void determine_connectivities();
 
     // If a molecule is on a special position, this function does NOT generate the second half.
     void move_atoms_to_form_molecules();
 
+    // reduce_to_asymmetric_unit(), apply_space_group_symmetry(), determine_connectivities() and move_atoms_to_form_molecules() is done by perceive_molecules().
     void perceive_molecules( const bool I_know_Zprime_is_one = false );
 
     // @@ This requires that you run the molecule preception method first.
@@ -223,11 +231,11 @@ public:
     // Fractional coordinates.
     Vector3D centre_of_mass( const bool include_hydrogen_atoms ) const;
 
-    // Unit: eA
+    // Unit: eA.
     // @@ Undefined for a crystal structure, gives the wrong answer.
     double dipole_moment() const;
 
-    // g/cm3
+    // g/cm3.
     // Must call CrystalStructure::apply_space_group_symmetry() first.
     double density() const;
 
@@ -279,6 +287,8 @@ public:
     // Applies result of map() to *this.
     void apply_map( const Mapping & mapping, const SymmetryOperator & symmetry_operator, const std::vector< Vector3D > & translations );
 
+    void show() const;
+
 private:
     SpaceGroup space_group_;
     CrystalLattice crystal_lattice_;
@@ -286,6 +296,7 @@ private:
     std::vector< MoleculeInCrystal > molecules_;
     std::vector< bool > suppressed_;
     std::string name_;
+    ChemicalFormula chemical_formula_from_cif_;
     bool space_group_symmetry_has_been_applied_;
     ConnectivityTable connectivity_table_;
 };
@@ -300,17 +311,17 @@ double root_mean_square_Cartesian_displacement( const CrystalStructure & lhs, co
 // This really should not be used any more, use find_match() followed by root_mean_square_Cartesian_displacement();
 double RMSCD_with_matching( const CrystalStructure & lhs, const CrystalStructure & rhs, const size_t shift_steps, const bool add_inversion, const bool include_hydrogens );
 
-// Hydrogen / Deuterium is ignored
+// Hydrogen / Deuterium is ignored.
 // What is returned is not necessarily a symmetry operator, it is a combination of a rotation matrix and a translation vector that may or may not correspond to a symmetry operator.
 // Note that symmetry operators are canonicalised and the translational part must always be [0,1>. integer_shifts carries the remainder and is a vector of dimension three in fractional coordinates.
-// To go from rhs to lhs, so rhs is changed and lhs is the target
-// @@ Should also incorporate transformation of the unit cell
-// @@ Should probably be a class
-// @@ currently the result is returned in two variables, perhaps better to simply return the matching crystal structure.
+// To go from rhs to lhs, so rhs is changed and lhs is the target.
+// @@ Should also incorporate transformation of the unit cell.
+// @@ Should probably be a class.
+// @@ Currently the result is returned in two variables, perhaps better to simply return the matching crystal structure.
 SymmetryOperator find_match( const CrystalStructure & lhs, const CrystalStructure & rhs, const size_t shift_steps, std::vector< int > & integer_shifts, const bool add_inversion, const bool correct_floating_axes );
 
-// Hydrogen and deuterium are ignored
-// Maybe this should be a class
+// Hydrogen and deuterium are ignored.
+// Maybe this should be a class.
 void map( const CrystalStructure & to_be_changed, const CrystalStructure & target, const size_t shift_steps, Mapping & mapping, SymmetryOperator & symmetry_operator, std::vector< Vector3D > & translations, const bool allow_inversion, const bool correct_floating_axes );
 
 #endif // CRYSTALSTRUCTURE_H

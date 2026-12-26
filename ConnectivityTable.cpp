@@ -51,7 +51,7 @@ size_t ConnectivityTable::value( size_t i, size_t j ) const
         return data_[ ((i*(i-1))/2) + j ];
     }
     else
-        throw std::runtime_error( "ConnectivityTable::value(): out of bounds ( " + size_t2string(i) + " > " + size_t2string(dimension_) + " )" );
+        throw std::runtime_error( "ConnectivityTable::value(): Error: out of bounds ( " + size_t2string(i) + " > " + size_t2string(dimension_) + " )" );
 }
 
 // ********************************************************************************
@@ -67,7 +67,7 @@ void ConnectivityTable::set_value( size_t i, size_t j, const size_t value )
         data_[ ((i*(i-1))/2) + j ] = value;
     }
     else
-        throw std::runtime_error( "ConnectivityTable::set_value(): out of bounds ( " + size_t2string(i) + " > " + size_t2string(dimension_) + " )" );
+        throw std::runtime_error( "ConnectivityTable::set_value(): Error: out of bounds ( " + size_t2string(i) + " > " + size_t2string(dimension_) + " )" );
 }
 
 // ********************************************************************************
@@ -96,19 +96,6 @@ std::vector< bool > initialise_row( const ConnectivityTable & connectivity_table
 
 // ********************************************************************************
 
-void show( const std::vector< bool > & input )
-{
-    for ( size_t i( 0 ); i != input.size(); ++i )
-    {
-        if ( input[i] )
-            std::cout << "1";
-        else
-            std::cout << "0";        
-    }
-}
-
-// ********************************************************************************
-
 std::vector< std::vector< size_t > > split( const ConnectivityTable & connectivity_table )
 {
     std::vector< std::vector< size_t > > result;
@@ -129,7 +116,7 @@ std::vector< std::vector< size_t > > split( const ConnectivityTable & connectivi
                     continue;
                 if ( this_molecule[j] )
                 {
-                    // Add row j to the current molecule
+                    // Add row j to the current molecule.
                     for ( size_t k( 0 ); k != connectivity_table.size(); ++k )
                     {
                         if ( done[ k ] )

@@ -87,12 +87,12 @@ std::string centre( const std::string & input, const size_t padded_length = 0, c
 bool is_whole_word_character( const char c );
 
 // Pads the string to e.g. " 1.123  "
-// or                      "-1.123  "
+// or                      "-1.123  ".
 // If the length of the input string is longer than the padded length, a string with
 // the length of the input string is returned (so the string is never corrupted).
 std::string pad_plus( const std::string & input, const size_t padded_length = 0, const char padding_character = ' ' );
 
-// Pads the string to e.g. "C3  "
+// Pads the string to e.g. "C3  ".
 // If the length of the input string is longer than the padded length, a string with
 // the length of the input string is returned (so the string is never corrupted).
 std::string pad( const std::string & input, const size_t padded_length = 0, const char padding_character = ' ' );
@@ -117,8 +117,8 @@ std::vector< std::string > split( const std::string & input );
 // E.g. split( "|", '|' ) returns two empty strings.
 std::vector< std::string > split( const std::string & input, const char delimiter );
 
-// Same as split, but single quotes are not treated specially
-// Necessary to read files where a single quote is a comment identifier (such as TOPAS .inp files)
+// Same as split, but single quotes are not treated specially.
+// Necessary to read files where a single quote is a comment identifier (such as TOPAS .inp files).
 std::vector< std::string > split_2( const std::string & input );
 
 // We really have a problem here with empty words: allow or not? What should split( ",", "," ); return: two empty words?

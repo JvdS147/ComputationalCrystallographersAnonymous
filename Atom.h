@@ -82,7 +82,7 @@ public:
     // Set ADP type to NONE.
     void reset_ADPs_type();
 
-    // If ADPs_type_ is NONE or ISOTROPIC, returns diagonal matrix with 0.0 or with Uiso_
+    // If ADPs_type_ is NONE or ISOTROPIC, returns diagonal matrix with 0.0 or with Uiso_.
     AnisotropicDisplacementParameters anisotropic_displacement_parameters() const;
 
     void set_anisotropic_displacement_parameters( const AnisotropicDisplacementParameters & anisotropic_displacement_parameters );
@@ -100,9 +100,11 @@ public:
     
     void set_topological_attributes( const std::string & topological_attributes ) { topological_attributes_ = topological_attributes; }
 
+    void show() const;
+
 private:
     Element element_;
-    Vector3D position_; // Fractional coordinates
+    Vector3D position_; // Fractional coordinates.
     std::string label_;
     double charge_;
     ADPsType ADPs_type_;

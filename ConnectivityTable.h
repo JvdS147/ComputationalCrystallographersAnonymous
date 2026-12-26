@@ -47,8 +47,8 @@ public:
 
     size_t size() const { return dimension_; }
 
-    // In keeping with the silly C++ convention: zero-based
-    // Returns 1 for i == j
+    // In keeping with the silly C++ convention: zero-based.
+    // Returns 1 for i == j.
     size_t value( size_t i, size_t j ) const;
 
     void set_value( size_t i, size_t j, const size_t value );

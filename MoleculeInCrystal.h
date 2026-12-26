@@ -52,7 +52,7 @@ class MoleculeInCrystal
 {
 public:
 
-    // @@ Should only be called by CrystalStructure::perceive_molecules(). Currently not enforced,
+    // @@ Should only be called by CrystalStructure::perceive_molecules(). Currently not enforced.
     explicit MoleculeInCrystal( const std::vector< size_t > & atom_indices );
 
     size_t natoms() const { return atom_indices_.size(); }

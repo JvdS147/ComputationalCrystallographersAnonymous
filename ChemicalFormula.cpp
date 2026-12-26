@@ -46,8 +46,8 @@ sort_by_atomic_number_(false)
     size_t iPos( 0 );
     while ( iPos < input.length() )
     {
-        // Current character is an upper case letter
-        // Find the next upper case letter
+        // Current character is an upper case letter.
+        // Find the next upper case letter.
         size_t iPos2( iPos + 1 );
         while ( ( iPos2 < input.length() ) && ( ! is_upper_case_letter( input[iPos2] ) ) )
             ++iPos2;
@@ -98,7 +98,6 @@ void ChemicalFormula::multiply( const Fraction fraction )
 
 // ********************************************************************************
 
-// See sort_by_atomic_number()
 Element ChemicalFormula::element( const size_t i ) const
 {
     if ( sort_by_atomic_number_ )
@@ -126,7 +125,6 @@ Element ChemicalFormula::element( const size_t i ) const
 
 // ********************************************************************************
 
-// See sort_by_atomic_number()
 size_t ChemicalFormula::number( const size_t i ) const
 {
     if ( sort_by_atomic_number_ )
@@ -162,6 +160,16 @@ size_t ChemicalFormula::number( const size_t i ) const
 bool ChemicalFormula::contains( const Element element ) const
 {
     return ( elements_.find( element ) != elements_.end() );
+}
+
+// ********************************************************************************
+
+size_t ChemicalFormula::number( const Element element ) const
+{
+    std::map< Element, size_t >::const_iterator pos = elements_.find( element );
+    if ( elements_.find( element ) == elements_.end() )
+        throw std::runtime_error( "ChemicalFormula::number( Element ): Error: Element not present." );
+    return pos->second;
 }
 
 // ********************************************************************************

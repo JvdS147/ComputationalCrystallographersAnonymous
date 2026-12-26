@@ -26,6 +26,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ********************************************* */
 
 #include "ReadCif.h"
+#include "CheckFoundItem.h"
+#include "ChemicalFormula.h"
 #include "CrystalStructure.h"
 #include "FileName.h"
 #include "StringFunctions.h"
@@ -402,6 +404,8 @@ void deal_with_loop( TextFileReader & text_file_reader, CrystalStructure & cryst
 } // namespace
 
 //data_MD
+//_chemical_formula_sum 'C6 H14'
+//_chemical_formula_moiety 'C6 H14'
 //_symmetry_cell_setting           triclinic
 //_symmetry_space_group_name_H-M   'P 1'
 //_symmetry_Int_Tables_number      1
@@ -454,13 +458,12 @@ void read_cif( TextFileReader & text_file_reader, CrystalStructure & crystal_str
     text_file_reader.set_comment_identifiers( comment_identifiers );
     std::string name;
     std::string space_group_str;
-    bool found_a( false );
     bool found_b( false );
     bool found_c( false );
     bool found_alpha( false );
     bool found_beta( false );
     bool found_gamma( false );
-    double a( 0.0 ); // Stupid initialisation to silence compiler warnings.
+    CheckFoundItem< double > a( "a" );
     double b( 0.0 ); // Stupid initialisation to silence compiler warnings.
     double c( 0.0 ); // Stupid initialisation to silence compiler warnings.
     Angle alpha;
@@ -487,6 +490,16 @@ void read_cif( TextFileReader & text_file_reader, CrystalStructure & crystal_str
         }
         if ( words.size() == 2 )
         {
+            if ( words[0] == "_chemical_formula_sum" )
+            {
+                crystal_structure.set_chemical_formula_from_cif( ChemicalFormula( remove( words[1], ' ' ) ) );
+                continue;
+            }
+            if ( words[0] == "_chemical_formula_moiety" )
+            {
+                crystal_structure.set_chemical_formula_from_cif( ChemicalFormula( remove( words[1], ' ' ) ) );
+                continue;
+            }
             if ( words[0] == "_symmetry_space_group_name_H-M" )
             {
                 space_group_str = words[1];
@@ -494,8 +507,7 @@ void read_cif( TextFileReader & text_file_reader, CrystalStructure & crystal_str
             }
             if ( words[0] == "_cell_length_a" )
             {
-                a = string2double( words[1] );
-                found_a = true;
+                a.set_value( string2double( words[1] ) );
                 continue;
             }
             if ( words[0] == "_cell_length_b" )
@@ -530,9 +542,9 @@ void read_cif( TextFileReader & text_file_reader, CrystalStructure & crystal_str
             }
         }
     }
-    if ( ! ( found_a && found_b && found_c && found_alpha && found_beta && found_gamma ) )
+    if ( ! ( found_b && found_c && found_alpha && found_beta && found_gamma ) )
         throw std::runtime_error( "read_cif(): not all cell parameters found." );
-    CrystalLattice crystal_lattice( a, b, c, alpha, beta, gamma );
+    CrystalLattice crystal_lattice( a.value(), b, c, alpha, beta, gamma );
     crystal_structure.set_crystal_lattice( crystal_lattice );
     for ( size_t i( 0 ); i != crystal_structure.natoms(); ++i )
     {
