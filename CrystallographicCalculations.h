@@ -99,7 +99,7 @@ Centring expand_centring_generators( const std::vector< SymmetryOperator > & gen
 
 bool nearly_equal( const CrystalStructure & lhs, const CrystalStructure & rhs );
 
-// Takes and ADP matrix which may have been affected by e.g. rounding errors and adjusts it to
+// Takes an ADP matrix which may have been affected by e.g. rounding errors and adjusts it to
 // comply with the site symmetry.
 AnisotropicDisplacementParameters adjust_to_site_symmetry( const AnisotropicDisplacementParameters & adps, const PointGroup & point_group, const CrystalLattice & crystal_lattice );
 

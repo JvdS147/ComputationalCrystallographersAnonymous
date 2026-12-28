@@ -1115,8 +1115,8 @@ void CrystalStructure::collapse_supercell( const size_t u,
     }
 /*
     Sometimes you can make angles of the simulation cell closer to 90 degrees by first replicating the unit cell in one direction, then
-    making one unit-cell angle closer to 90 and then replicating the unit cell in the remaining two directions. An example is Form A of Compound XXX
-    of the 2025 Crystal structure Prediction Blind Test. Monoclinic, a = 24 A, c = 22 A, beta = 115. The unit cell cannot be made more orthogonal.
+    making one unit-cell angle closer to 90 before replicating the unit cell in the remaining two directions. An example is Form A of Compound XXX
+    of the 2025 Crystal Structure Prediction Blind Test. Monoclinic, a = 24 A, c = 22 A, beta = 115. The unit cell cannot be made more orthogonal.
     But after triplicating the unit cell in the a-direction ( a' = 3a ), one c can be added to the new a ( a'' = a' + c ) to make beta 97, followed by replicating the unit cell
     in the b- and c-direction ( b' = 8b, c' = 3c ). The following code would handle this correctly with u = 3, v = 8 and w = 3.
     Matrix3D m1(     u,   0.0,   0.0,
@@ -1130,9 +1130,21 @@ void CrystalStructure::collapse_supercell( const size_t u,
                    0.0,   0.0,     w );
     Matrix3D trans = m3 * m2 * m1;
 */
-    Matrix3D trans( u , 0.0, 0.0,
-                   0.0,  v , 0.0,
-                   0.0, 0.0,  w  );
+    Matrix3D m1(    u,  0.0,  0.0,
+                  0.0,  1.0,  0.0,
+                  0.0,  0.0,  1.0 );
+    Matrix3D m2;
+    if ( true )
+    {
+        m2 = Matrix3D(  1.0,  0.0,  1.0,
+                        0.0,  1.0,  0.0,
+                        0.0,  0.0,  1.0 );
+        std::cout << "CrystalStructure::collapse_supercell(): Warning: applying an additional, intermediate transformation matrix." << std::endl;
+    }
+    Matrix3D m3(  1.0,  0.0,  0.0,
+                  0.0,    v,  0.0,
+                  0.0,  0.0,    w );
+    Matrix3D trans = m3 * m2 * m1;
     Matrix3D atom_trans = crystal_lattice_.fractional_to_orthogonal_matrix();
     trans.invert();
     Vector3D new_a_vector = trans.value( 0, 0 ) * crystal_lattice_.a_vector() + trans.value( 0, 1 ) * crystal_lattice_.b_vector() + trans.value( 0, 2 ) * crystal_lattice_.c_vector();
