@@ -42,7 +42,7 @@ class Vector3D
 {
 public:
 
-    // Default constructor: zero vector
+    // Default constructor: zero vector.
     Vector3D();
 
     Vector3D( const double x, const double y, const double z );
@@ -55,6 +55,9 @@ public:
     void set_z( const double value ) { data_[2] = value; }
     double value( const size_t i ) const;
     void set_value( const size_t i, const double value );
+
+    // Useful for a floating axis along the body diagonal.
+    void set_values_to_average();
 
     void set_length( const double value );
 
@@ -81,11 +84,11 @@ public:
     double length() const;
 
     void orthogonalise( const Vector3D & other );
-    
+
     std::string to_string() const;
 
     void show() const; // For debugging
-    
+
     static std::string index2string( const size_t index );
 
 private:

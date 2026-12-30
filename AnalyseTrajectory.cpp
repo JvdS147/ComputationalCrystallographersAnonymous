@@ -74,7 +74,8 @@ void AnalyseTrajectory::analyse()
     std::vector< std::vector< Vector3D > > fractional_positions_trajectory;
     if ( drift_correction_ == FLOATING_AXES )
     {
-        if ( ( ! space_group_.is_floating_axis( 0 ) ) &&
+        if ( ( ! space_group_.body_diagonal_is_floating_axis() ) &&
+             ( ! space_group_.is_floating_axis( 0 ) ) &&
              ( ! space_group_.is_floating_axis( 1 ) ) &&
              ( ! space_group_.is_floating_axis( 2 ) ) )
             drift_correction_ = NONE;

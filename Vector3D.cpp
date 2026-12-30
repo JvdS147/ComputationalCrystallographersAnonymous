@@ -72,6 +72,16 @@ void Vector3D::set_value( const size_t i, const double value )
 
 // ********************************************************************************
 
+void Vector3D::set_values_to_average()
+{
+    double average = ( data_[0] + data_[1] + data_[2] ) / 3.0;
+    data_[0] = average;
+    data_[1] = average;
+    data_[2] = average;
+}
+
+// ********************************************************************************
+
 void Vector3D::set_length( const double value )
 {
     throw_if_zero_vector();

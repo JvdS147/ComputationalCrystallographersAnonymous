@@ -61,6 +61,7 @@ Atom CrystalStructure::atom( const size_t i ) const
 
 // ********************************************************************************
 
+// @@ This really should be called "contents()".
 ChemicalFormula CrystalStructure::chemical_formula() const
 {
     ChemicalFormula result;
@@ -735,9 +736,6 @@ void CrystalStructure::position_all_atoms_within_unit_cell()
 
 void CrystalStructure::move_com_close_to_origin( const bool allow_inversion )
 {
-    std::vector< bool > is_floating_axis( 3, false );
-    for ( size_t i( 0 ); i != 3; ++i )
-        is_floating_axis[i] = space_group_.is_floating_axis( i );
     Vector3D com = centre_of_mass( false );
     std::cout << "Centre of mass = " << std::endl;
     com.show();
@@ -753,21 +751,29 @@ void CrystalStructure::move_com_close_to_origin( const bool allow_inversion )
         // Calculate c.o.m. with symmetry operator applied to it.
         Vector3D new_com( com );
         new_com = space_group.symmetry_operator( iSymmOp ) * new_com;
-        for ( size_t i( 0 ); i != 3; ++i )
+        if ( space_group_.body_diagonal_is_floating_axis() )
         {
-            if ( is_floating_axis[ i ] )
-                shift.set_value( i, -new_com.value( i ) );
-            else // It should always be possible to set it to a value between -0.5 and +0.5.
+            shift = -new_com;
+            shift.set_values_to_average();
+        }
+        else
+        {
+            for ( size_t i( 0 ); i != 3; ++i )
             {
-                while ( new_com.value( i ) > 0.51 )
+                if ( space_group_.is_floating_axis( i ) )
+                    shift.set_value( i, -new_com.value( i ) );
+                else // It should always be possible to set it to a value between -0.5 and +0.5.
                 {
-                    new_com.set_value( i, new_com.value( i ) - 1.0 );
-                    shift.set_value( i, shift.value( i ) - 1.0 );
-                }
-                while ( new_com.value( i ) < -0.49 )
-                {
-                    new_com.set_value( i, new_com.value( i ) + 1.0 );
-                    shift.set_value( i, shift.value( i ) + 1.0 );
+                    while ( new_com.value( i ) > 0.51 )
+                    {
+                        new_com.set_value( i, new_com.value( i ) - 1.0 );
+                        shift.set_value( i, shift.value( i ) - 1.0 );
+                    }
+                    while ( new_com.value( i ) < -0.49 )
+                    {
+                        new_com.set_value( i, new_com.value( i ) + 1.0 );
+                        shift.set_value( i, shift.value( i ) + 1.0 );
+                    }
                 }
             }
         }
@@ -1098,10 +1104,15 @@ void CrystalStructure::collapse_supercell( const size_t u,
     // If drift_correction == FLOATING_AXES, zero all the directions not corresponding to a floating axis.
     if ( drift_correction == FLOATING_AXES )
     {
-        for ( size_t i( 0 ); i != 3; ++i )
+        if ( space_group_.body_diagonal_is_floating_axis() )
+            com_correction.set_values_to_average();
+        else
         {
-            if ( ! space_group_.is_floating_axis( i ) )
-                com_correction.set_value( i, 0.0 );
+            for ( size_t i( 0 ); i != 3; ++i )
+            {
+                if ( ! space_group_.is_floating_axis( i ) )
+                    com_correction.set_value( i, 0.0 );
+            }
         }
     }
     if ( ( drift_correction == USE_VECTOR ) ||
@@ -1242,6 +1253,10 @@ void CrystalStructure::save_cif( const FileName & file_name ) const
 {
     TextFileWriter text_file_writer( file_name );
     text_file_writer.write_line( "data_" + name_ );
+//_chemical_formula_sum 'C6 H14'
+//_chemical_formula_moiety 'C6 H14'
+    if ( chemical_formula_from_cif().size() != 0  )
+       text_file_writer.write_line( "_chemical_formula_moiety    " + chemical_formula_from_cif().to_string() );
     if ( ! space_group_.name().empty() )
         text_file_writer.write_line( "_symmetry_space_group_name_H-M  '" + space_group_.name() + "'" );
 //    text_file_writer.write_line( "_symmetry_Int_Tables_number     1" );
@@ -1953,23 +1968,30 @@ void map( const CrystalStructure & to_be_changed, const CrystalStructure & targe
     std::vector< bool > done( natoms, false );
     // First find all floating axes; @@ these are a problem if there is more than one residue in the asymmetric unit,
     // but we cannot detect that at the moment.
-    // @@ There is also a bug here for floating axes along a diagonal as found in cubic space groups.
     Vector3D floating_axes_correction;
     if ( correct_floating_axes )
     {
         Vector3D com_lhs = to_be_changed.centre_of_mass( false ); // Fractional coordinates
         Vector3D com_rhs = target.centre_of_mass( false );
-        for ( size_t i( 0 ); i != 3; ++i )
+        if ( space_group.body_diagonal_is_floating_axis() )
         {
-            if ( space_group.is_floating_axis( i ) )
+            floating_axes_correction = com_rhs - com_lhs;
+            floating_axes_correction.set_values_to_average();
+        }
+        else
+        {
+            for ( size_t i( 0 ); i != 3; ++i )
             {
-                if ( debug_output )
+                if ( space_group.is_floating_axis( i ) )
                 {
-                    std::cout << "Floating axis found " << i << std::endl;
-                    std::cout << "com_lhs.value(i) = " << com_lhs.value(i) << std::endl;
-                    std::cout << "com_rhs.value(i) = " << com_rhs.value(i) << std::endl;
+                    if ( debug_output )
+                    {
+                        std::cout << "Floating axis found " << i << std::endl;
+                        std::cout << "com_lhs.value(i) = " << com_lhs.value(i) << std::endl;
+                        std::cout << "com_rhs.value(i) = " << com_rhs.value(i) << std::endl;
+                    }
+                    floating_axes_correction.set_value( i, com_rhs.value(i)-com_lhs.value(i) );
                 }
-                floating_axes_correction.set_value( i, com_rhs.value(i)-com_lhs.value(i) );
             }
         }
     }
