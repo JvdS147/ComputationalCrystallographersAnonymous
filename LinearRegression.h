@@ -39,6 +39,9 @@ void linear_regression( const std::vector< double > & x, const std::vector< doub
 // x values, y values, returns a+b*x.
 void linear_regression( const std::vector< double > & x, const std::vector< double > & y, double & a, double & b );
 
+// x values, y values, returns a+b*x+c*x^2.
+void linear_regression( const std::vector< double > & x, const std::vector< double > & y, double & a, double & b, double & c );
+
 // x values, y values, returns a*exp(b*x).
 void fit_exponential( const std::vector< double > & x, const std::vector< double > & y, double & a, double & b );
 

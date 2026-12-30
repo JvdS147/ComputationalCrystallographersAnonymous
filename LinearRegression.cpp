@@ -85,6 +85,47 @@ void linear_regression( const std::vector< double > & x, const std::vector< doub
 
 // ********************************************************************************
 
+// x values, y values, returns a+b*x+c*x^2.
+void linear_regression( const std::vector< double > & x, const std::vector< double > & y, double & a, double & b, double & c )
+{
+    size_t N = x.size();
+    if ( y.size() != N )
+        throw std::runtime_error( "linear_regression(): Error: sizes must be equal." );
+    if ( N < 3 )
+        throw std::runtime_error( "linear_regression(): Error: need at least three points." );
+    double Ax  = 0.0;
+    double Ay  = 0.0;
+    double Ax2 = 0.0;
+    for ( size_t i( 0 ); i != N; ++i )
+    {
+        Ax  += x[i];
+        Ay  += y[i];
+        Ax2 += square( x[i] );
+    }
+    Ax  /= N;
+    Ay  /= N;
+    Ax2 /= N;
+    double Sxx   = 0.0;
+    double Sxy   = 0.0;
+    double Sxx2  = 0.0;
+    double Sx2x2 = 0.0;
+    double Sx2y  = 0.0;
+    for ( size_t i( 0 ); i != N; ++i )
+    {
+        Sxx   += square( x[i] - Ax );;
+        Sxy   += ( x[i] - Ax ) * ( y[i] - Ay );
+        Sxx2  += ( x[i] - Ax ) * ( square( x[i] ) - Ax2 );
+        Sx2x2 += square( square( x[i] ) - Ax2 );
+        Sx2y  += ( square( x[i] ) - Ax2 ) * ( y[i] - Ay );
+    }
+    double Delta = Sxx*Sx2x2 - square( Sxx2 );
+    b = ( Sxy*Sx2x2 - Sx2y*Sxx2 ) / Delta;
+    c = ( Sx2y*Sxx - Sxy*Sxx2 ) / Delta;
+    a = Ay - b*Ax - c*Ax2;
+}
+
+// ********************************************************************************
+
 void fit_exponential( const std::vector< double > & x, const std::vector< double > & y, double & a, double & b )
 {
     std::vector< double > lny;
