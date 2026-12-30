@@ -28,7 +28,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "CrystallographicCalculations.h"
 #include "3DCalculations.h"
 #include "Centring.h"
+#include "ChemicalFormula.h"
 #include "CrystalStructure.h"
+#include "Fraction.h"
 #include "Matrix3D.h"
 #include "MillerIndices.h"
 #include "NormalisedVector3D.h"
@@ -39,6 +41,36 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "Vector3D.h"
 
 #include <stdexcept>
+
+// ********************************************************************************
+
+// Creates a copy of CrystalStructure, expensive.
+// Does NOT collect molecules of the same type, so n-hexane with Z'= 2 x 1/2 would become "0.5 C6H14 0.5 C6H14".
+std::string chemical_formula( CrystalStructure crystal_structure )
+{
+    std::string result;
+    crystal_structure.perceive_molecules();
+    crystal_structure.remove_symmetry_related_molecules();
+    for ( size_t i( 0 ); i != crystal_structure.nmolecules(); ++i )
+    {
+        if ( i != 0 )
+            result += ", ";
+        PointGroup point_group = crystal_structure.molecule_is_on_special_position( i );
+        ChemicalFormula chemical_formula;
+        for ( size_t j( 0 ); j != crystal_structure.molecule_in_crystal( i ).natoms(); ++j )
+            chemical_formula.add_element( crystal_structure.atom( crystal_structure.molecule_in_crystal( i ).atom_index( j ) ).element() );
+        if ( point_group.nsymmetry_operators() != 1 )
+        {
+            Fraction fraction( point_group.nsymmetry_operators() );
+            fraction.reciprocal();
+            result += double2string( fraction.to_double() ) + "(";
+        }
+        result += chemical_formula.to_string();
+        if ( point_group.nsymmetry_operators() != 1 )
+            result += ")";
+    }
+    return result;
+}
 
 // ********************************************************************************
 

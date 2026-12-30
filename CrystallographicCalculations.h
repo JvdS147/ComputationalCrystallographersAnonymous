@@ -50,6 +50,9 @@ class Vector3D;
 #include <string>
 #include <vector>
 
+// Creates a copy of CrystalStructure, expensive.
+std::string chemical_formula( CrystalStructure crystal_structure );
+
 //struct SpecialPositionsReport
 //{
 //    size_t number_of_atoms_in_unit_cell_; // Could make it a ChemicalFormula.

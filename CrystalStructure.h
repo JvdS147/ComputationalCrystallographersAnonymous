@@ -86,6 +86,8 @@ public:
 
     ChemicalFormula chemical_formula() const;
 
+    // @@ This is all problematic: ChemicalFormula is very limited and
+    // we basically need a std::string here.
     ChemicalFormula chemical_formula_from_cif() const;
     void set_chemical_formula_from_cif( const ChemicalFormula & chemical_formula );
 

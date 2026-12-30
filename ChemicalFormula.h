@@ -36,6 +36,9 @@ class Fraction;
 #include <string>
 
 /*
+    At the moment, this really is a sum formula, but that was not intended.
+
+    A true ChemicalFormula basically consists of a std::vector of ChemicalFormula-objects with a Fraction associated with each ChemicalFormula object.
 */
 class ChemicalFormula
 {
