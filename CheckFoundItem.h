@@ -36,6 +36,7 @@ class CheckFoundItem
 {
 public:
 
+// @@ We should add some configuration like don't throw but issue a warning and what to do if the value is set for a second time.
     explicit CheckFoundItem( const std::string & identifier ): found_(false), identifier_(identifier) {}
 
     ~CheckFoundItem() { if ( ! found_ ) throw std::runtime_error( "CheckFoundItem(): " + identifier_ + " not found." ); }
